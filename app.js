@@ -64,7 +64,12 @@
     eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
     star: '<path d="M12 3.5l2.4 5.3 5.6.6-4.2 3.8 1.2 5.6L12 16l-5 2.8 1.2-5.6L4 9.4l5.6-.6z"/>',
     habits: '<path d="M12 21v-9"/><path d="M12 12c0-4.2 3-6.8 7.2-6.8 0 4.2-3 6.8-7.2 6.8z"/><path d="M12 15.5c0-3.2-2.3-5.3-5.6-5.3 0 3.2 2.3 5.3 5.6 5.3z"/>',
-    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>'
+    heart: '<path d="M12 20s-7.5-4.6-7.5-10.2A4.2 4.2 0 0 1 12 7.3a4.2 4.2 0 0 1 7.5 2.5C19.5 15.4 12 20 12 20z"/>',
+    path: '<path d="M5 19c2.5-5 7-3 9-7s3-6 5-7"/><circle cx="5" cy="19" r="1.7"/><circle cx="19" cy="5" r="1.7"/>',
+    voice: '<path d="M5.5 5h13a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2H11l-4.5 3.5v-3.5h-1a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z"/><path d="M8.5 9.5h7M8.5 12.5h4.5"/>',
+    mask: '<path d="M3.5 6.5c2.7-1 5.5-1.5 8.5-1.5s5.8.5 8.5 1.5c0 6.8-3.4 12.2-8.5 12.8C6.9 18.7 3.5 13.3 3.5 6.5z"/><path d="M7.5 10.5c.8-.7 2-.7 2.8 0M13.7 10.5c.8-.7 2-.7 2.8 0M9.5 15c1.6 1 3.4 1 5 0"/>',
+    forgive: '<path d="M10 14.5l-2.3 2.3a3.2 3.2 0 0 1-4.5-4.5L5.5 10M14 9.5l2.3-2.3a3.2 3.2 0 0 1 4.5 4.5L18.5 14M8.5 8.5 7 7M15.5 15.5 17 17"/>',
+    story: '<path d="M7 3.5v17"/><circle cx="7" cy="7" r="2"/><circle cx="7" cy="16" r="2"/><path d="M11.5 7H19M11.5 16H17"/>'
   };
   const icon = n => `<svg class="ico" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n] || ''}</svg>`;
   const tick = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7"/></svg>';
@@ -99,12 +104,13 @@
   const newHabit = o => Object.assign({ id: uid(), name: '', fn: 'S', kind: 'build', identity: '', cue: '', attract: '', easy: '', reward: '', created: today() }, o);
   function blank() {
     return {
-      version: 4,
+      version: 5,
       settings: { dominant: '', lastBackup: '', name: '' },
       tasks: [], habits: [], habitLog: {}, goals: [],
       health: { workouts: [], body: [] },
       dates: [], notes: [], checkins: {}, dreams: [], symbolNotes: {}, shadow: [], patterns: [], reviews: {},
-      requests: [], myPrayers: [], reading: { pos: 0, log: [] }, scorecard: []
+      requests: [], myPrayers: [], reading: { pos: 0, log: [] }, scorecard: [],
+      workings: [], masks: [], forgive: [], story: [], inner: { alone: '' }
     };
   }
   const isObj = v => v && typeof v === 'object' && !Array.isArray(v);
@@ -144,7 +150,10 @@
     }
     s.dreams.forEach(d => { d.a = d.a || {}; d.feelings = d.feelings || []; d.tags = d.tags || []; });
     s.habits.forEach(h => { if (h.kind !== 'break') h.kind = 'build'; ['identity', 'cue', 'attract', 'easy', 'reward'].forEach(k => { if (typeof h[k] !== 'string') h[k] = ''; }); if (!FN[h.fn]) h.fn = 'S'; });
-    s.version = 4;
+    s.patterns.forEach(p => { if (!Array.isArray(p.talks)) p.talks = []; });
+    s.workings.forEach(w => { if (!isObj(w.a)) w.a = {}; if (!Array.isArray(w.feelings)) w.feelings = []; });
+    s.forgive.forEach(x => { if (!Array.isArray(x.prayed)) x.prayed = []; x.stage = Number(x.stage) || 0; if (x.kind !== 'me') x.kind = 'them'; });
+    s.version = 5;
     return s;
   }
   function load() {
@@ -214,7 +223,11 @@
     S.health.workouts.forEach(x => { if (inLast7(x.date)) s.S++; });
     S.dates.forEach(x => { if (inLast7(x.created)) s.S++; });
     S.shadow.forEach(x => { if (inLast7(x.date)) s.F++; });
-    S.patterns.forEach(x => { if (inLast7(x.created)) s.F++; });
+    S.patterns.forEach(x => { if (inLast7(x.created)) s.F++; (x.talks || []).forEach(t => { if (inLast7(t.date)) s.F++; }); });
+    S.workings.forEach(x => { if (inLast7(x.updated || x.date)) s.F++; });
+    S.masks.forEach(x => { if (inLast7(x.created)) s.F++; });
+    S.forgive.forEach(x => { if (inLast7(x.created)) s.F++; (x.prayed || []).forEach(d => { if (inLast7(d)) s.F++; }); });
+    S.story.forEach(x => { if (inLast7(x.created)) s.I++; });
     S.requests.forEach(x => { if (inLast7(x.created)) s.F++; });
     S.dreams.forEach(x => { if (inLast7(x.date)) s.I++; if (inLast7(x.analysed)) s.I++; });
     S.reading.log.forEach(x => { if (inLast7(x.date)) s.I++; });
@@ -255,7 +268,7 @@
       if (dom && OPP[dom] === w) msg += `<p class="faint">That’s your <i>inferior function</i>, the opposite of your main one (${FN[dom].name}). Jung saw it as the place we’re weakest and least defended, so it’s where growth happens.</p>`;
     }
     return `<div class="card glow"><h2>${icon('pray')} ${title}</h2><div class="balance">${crossSVG(sc)}<div style="flex:1;min-width:220px">${msg}
-      <details><summary>How this works</summary><p class="faint">Jung described four ways the mind works: thinking, feeling, sensation and intuition. Most of us lean hard on one and neglect its opposite. Each part of this dashboard feeds one of them: tasks, goal steps and journal entries (Thinking); prayer, your prayer list and shadow work (Feeling); training, church and dates (Sensation); dreams, Bible reading and new goals (Intuition). Habits count towards whichever one you choose. It covers the last seven days. The mapping is this dashboard’s own, not Jung’s.</p></details>
+      <details><summary>How this works</summary><p class="faint">Jung described four ways the mind works: thinking, feeling, sensation and intuition. Most of us lean hard on one and neglect its opposite. Each part of this dashboard feeds one of them: tasks, goal steps and journal entries (Thinking); prayer, your prayer list and Inner life (Feeling); training, church and dates (Sensation); dreams, your story, Bible reading and new goals (Intuition). Habits count towards whichever one you choose. It covers the last seven days. The mapping is this dashboard’s own, not Jung’s.</p></details>
     </div></div></div>`;
   }
 
@@ -295,7 +308,7 @@
 
   // ---------- pages ----------
   const ui = {
-    taskView: 'open', reflectId: null, noteId: null, noteQuery: '', innerTab: 'shadow', animate: true, verseShift: 0, quick: null,
+    taskView: 'open', reflectId: null, noteId: null, noteQuery: '', talkWho: 'it', talkFresh: false, talkVoice: null, animate: true, verseShift: 0, quick: null,
     habitOpen: null, pstep: 0, prayAgain: false, psrc: 'bible', pshift: 0, mineId: null, prayedFor: new Set(), dreamQuery: '', dreamFilter: ''
   };
   const PAGES = {};
@@ -845,8 +858,13 @@
       </div>`;
   };
 
-  // INNER LIFE
-  const INNER = { shadow: 'Shadow', patterns: 'Patterns' };
+  // INNER LIFE (version 6)
+  // Getting to know yourself honestly and bringing all of it to God. The Bible first; Jung as psychology only.
+  const INNER = { start: 'Overview', work: 'Work it through', shadow: 'Shadow', voices: 'Inner voices', masks: 'Masks', forgive: 'Forgiving', story: 'My story' };
+  const INNER_SKY = 'linear-gradient(165deg,#05191e 0%,#0c3a41 55%,#04141a 100%)';
+  const NOT_THERAPY = 'These are tools for reflection, not therapy. If something heavy comes up, talk to your GP or someone you trust. Samaritans are on 116 123, free, any time.';
+  const count = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+
   // The shadow form asks different questions for what wound him up and what he admired.
   const SHADOW_Q = {
     irritation: { qualities: 'The quality in them that got to you', ph: 'arrogance, showing off', inme: 'Where is this in you, even a little?', gift: 'What could this energy become, with God’s help?' },
@@ -857,19 +875,233 @@
     form.querySelectorAll('[data-q]').forEach(l => { l.textContent = q[l.dataset.q]; });
     form.elements.qualities.placeholder = q.ph;
   }
-  PAGES.inner = sub => {
-    const tab = INNER[sub] ? sub : ui.innerTab;
-    ui.innerTab = tab;
-    return `<div class="page-art">${A.labyrinth()}</div><h1>Inner life</h1>
-      <p class="sub">Getting to know yourself honestly, in the light of the Bible. Jung is used here as psychology, not as faith. These are tools for reflection, not therapy: if something heavy comes up, talk to your GP or someone you trust. Samaritans are on 116 123, free, any time.</p>
-      <div class="tabs">${Object.entries(INNER).map(([k, v]) => `<a class="btn${k === tab ? ' on' : ''}" href="#inner/${k}"${k === tab ? ' aria-current="page"' : ''}>${v}</a>`).join('')}<a class="btn" href="#dreams">Dreams ${icon('right')}</a></div>
-      ${INNER_TABS[tab]()}`;
+
+  // Work it through: nine steps from what happened to what God says.
+  const WFEEL = ['Angry', 'Hurt', 'Ashamed', 'Guilty', 'Afraid', 'Anxious', 'Jealous', 'Rejected', 'Lonely', 'Small', 'Sad', 'Proud'];
+  // Douay-Rheims, word for word (an excerpt where the verse runs on). Psalms in Douay-Rheims numbering.
+  const VV = {
+    eph426: ['Be angry, and sin not. Let not the sun go down upon your anger.', 'Ephesians 4:26'],
+    jas119: ['Let every man be swift to hear, but slow to speak, and slow to anger. For the anger of man worketh not the justice of God.', 'James 1:19–20'],
+    ps3319: ['The Lord is nigh unto them that are of a contrite heart: and he will save the humble of spirit.', 'Psalm 33:19 (34:18)'],
+    mt1128: ['Come to me, all you that labour, and are burdened, and I will refresh you.', 'Matthew 11:28'],
+    rom81: ['There is now therefore no condemnation to them that are in Christ Jesus, who walk not according to the flesh.', 'Romans 8:1'],
+    jn19: ['If we confess our sins, he is faithful and just, to forgive us our sins, and to cleanse us from all iniquity.', '1 John 1:9'],
+    ps5012: ['Create a clean heart in me, O God: and renew a right spirit within my bowels.', 'Psalm 50:12 (51:10)'],
+    is4110: ['Fear not, for I am with thee: turn not aside, for I am thy God: I have strengthened thee, and have helped thee, and the right hand of my just one hath upheld thee.', 'Isaiah 41:10'],
+    jn418: ['Fear is not in charity: but perfect charity casteth out fear…', '1 John 4:18'],
+    phil46: ['Be nothing solicitous; but in every thing, by prayer and supplication, with thanksgiving, let your petitions be made known to God. And the peace of God, which surpasseth all understanding, keep your hearts and minds in Christ Jesus.', 'Philippians 4:6–7'],
+    ps5423: ['Cast thy care upon the Lord, and he shall sustain thee.', 'Psalm 54:23 (55:22)'],
+    gal64: ['But let every one prove his own work, and so he shall have glory in himself only, and not in another.', 'Galatians 6:4'],
+    co134: ['Charity is patient, is kind: charity envieth not, dealeth not perversely; is not puffed up.', '1 Corinthians 13:4'],
+    ps2610: ['For my father and my mother have left me: but the Lord hath taken me up.', 'Psalm 26:10 (27:10)'],
+    is431: ['Fear not, for I have redeemed thee, and called thee by thy name: thou art mine.', 'Isaiah 43:1'],
+    heb135: ['…for he hath said: I will not leave thee, neither will I forsake thee.', 'Hebrews 13:5'],
+    co129: ['My grace is sufficient for thee; for power is made perfect in infirmity.', '2 Corinthians 12:9'],
+    ps416: ['Why art thou sad, O my soul? and why dost thou trouble me? Hope in God, for I will still give praise to him…', 'Psalm 41:6 (42:5)'],
+    pr1618: ['Pride goeth before destruction: and the spirit is lifted up before a fall.', 'Proverbs 16:18'],
+    mt61: ['Take heed that you do not your justice before men, to be seen by them.', 'Matthew 6:1'],
+    jn832: ['And you shall know the truth, and the truth shall make you free.', 'John 8:32']
   };
+  const FEEL_V = { Angry: ['eph426', 'jas119'], Hurt: ['ps3319', 'mt1128'], Ashamed: ['rom81', 'jn19'], Guilty: ['jn19', 'ps5012'], Afraid: ['is4110', 'jn418'], Anxious: ['phil46', 'ps5423'], Jealous: ['gal64', 'co134'], Rejected: ['ps2610', 'is431'], Lonely: ['heb135', 'is4110'], Small: ['co129', 'is431'], Sad: ['ps416', 'ps3319'], Proud: ['pr1618', 'mt61'] };
+  const versesFor = feels => { const k = [...new Set(feels.flatMap(f => FEEL_V[f] || []))]; return (k.length ? k : ['jn832', 'mt1128']).slice(0, 4).map(x => VV[x]); };
+  const WSTEPS = [
+    ['what', 'What happened', 'Say it the way a camera would have seen it: what was said and done. Leave out what you made of it for now.', 'Keeping the facts apart from the story you told yourself about them is half the work.'],
+    ['feel', 'What you felt', 'Pick the feelings, then notice where you felt it in your body.', 'Feelings aren’t sins; what we do with them can be. “Be angry, and sin not” (Ephesians 4:26). Naming them honestly loosens their grip.'],
+    ['before', 'When have you felt this before?', 'Go back as far as you can. When’s the first time you remember feeling exactly this?', 'Jung noticed that when a reaction is bigger than what caused it, something old has been touched. He called these knots of feeling <i>complexes</i>. They often carry the feeling of the first time.'],
+    ['voice', 'What it told you about yourself', 'Finish the sentence: “This shows I’m…” or “People always…”.', 'Jung found that a complex behaves like a separate little personality, with its own voice and its own story. Hearing the story is how you stop obeying it.'],
+    ['true', 'Is it true?', 'What’s actually true here? What would you say to a mate who said this about himself?', '“And you shall know the truth, and the truth shall make you free” (John 8:32).'],
+    ['god', 'What God says', 'Read these slowly. Which one speaks to this? Write down what it says to you, or another verse you know.', 'Test every voice in your head against Scripture. The one that condemns you isn’t God’s: “There is now therefore no condemnation to them that are in Christ Jesus” (Romans 8:1).'],
+    ['shadow', 'Any of it in you?', 'Is there anything here you do yourself, or would rather not admit? Anything that’s yours to own?', 'Owning your part isn’t taking the blame for everything. It’s just being honest, the beam before the mote (Matthew 7:3).'],
+    ['prayer', 'Bring it to God', 'Tell him all of it, in your own words: what happened, how it felt, what’s yours to own, what you need.', '“Cast thy care upon the Lord, and he shall sustain thee” (Psalm 54:23 (55:22)).'],
+    ['step', 'One small step', 'What’s one thing you’ll do? Say something, put something right, let something go, or pray about it again tomorrow.', '“But be ye doers of the word, and not hearers only, deceiving your own selves” (James 1:22).']
+  ];
+  const wDone = (w, k) => k === 'feel' ? (w.feelings.length > 0 || filled(w.a.body)) : k === 'voice' ? (filled(w.a.voice) || !!voiceName(w.voiceId)) : filled(w.a[k]);
+  const workProgress = w => WSTEPS.filter(([k]) => wDone(w, k)).length;
+  const workTitle = w => w.title || (w.a.what || '').replace(/\s+/g, ' ').trim().split(' ').slice(0, 7).join(' ') || 'Untitled';
+  const newWorking = what => ({ id: uid(), date: today(), title: '', feelings: [], strength: 3, voiceId: '', a: { what: what || '' }, created: today(), createdAt: Date.now(), updated: today() });
+
+  // Inner voices: Jung's complexes, named, understood and answered. Stored in S.patterns (their old name).
+  const VOICE_IDEAS = ['The critic', 'Not good enough', 'The people-pleaser', 'Has to win', 'The quitter', 'The angry one', 'Nobody cares'];
+  const VFIELDS = [
+    ['says', 'What it says', '“You’ll mess this up like you always do.”', ''],
+    ['signs', 'How it shows up', 'What do you do, or feel, when it’s in charge?', ''],
+    ['triggers', 'What sets it off', 'Situations, people, times of day', ''],
+    ['began', 'Where it started', 'When did you first hear it? Whose voice does it sound like?', 'A lot of these voices were learned young, from something said to us or something we decided about ourselves.'],
+    ['protects', 'What it’s trying to protect you from', 'Being laughed at? Failing? Being left out?', 'Many inner voices started out trying to keep you safe. Seeing what one is guarding makes it easier to stop obeying it.'],
+    ['truth', 'What God says back', 'A verse that answers it. Learn it by heart.', 'Isaiah 43:1, 2 Corinthians 12:9 and Romans 8:1 answer a lot of them.']
+  ];
+  const newVoice = o => Object.assign({ id: uid(), name: '', says: '', signs: '', triggers: '', began: '', protects: '', truth: '', created: today(), talks: [] }, o);
+  const voiceName = id => { const v = id && S.patterns.find(p => p.id === id); return v ? (v.name || 'Unnamed') : ''; };
+  const voiceCount = id => S.workings.filter(w => w.voiceId === id).length;
+  const unquote = s => String(s || '').trim().replace(/^[“"‘']+|[”"’']+$/g, '');
+
+  // Masks, forgiving and your story.
+  const MASK_PLACES = ['Work', 'Family', 'Mates', 'Football', 'Church', 'Online'];
+  const MFIELDS = [['show', 'How I come across here', 'Confident, always up for a laugh'], ['hide', 'What I keep hidden here', ''], ['cost', 'What it costs me, or what I’m protecting', ''], ['true', 'What being more myself here would look like', '']];
+  const newMask = place => ({ id: uid(), place: String(place).trim().slice(0, 40), show: '', hide: '', cost: '', true: '', created: today() });
+  const STAGES = {
+    them: ['Honest about what it did to me', 'Given it to God', 'Chosen to forgive, even before I feel it', 'Praying for them', 'Able to wish them well'],
+    me: ['Owned it, no excuses', 'Confessed it to God', 'Worked out how to put it right', 'Done what I can to put it right']
+  };
+  const STORY_KIND = { good: 'A good one', hard: 'A hard one', turn: 'A turning point' };
+  const STORY_IDEAS = ['My first memory', 'Growing up at home', 'School', 'A loss', 'A time I was let down', 'A time I let someone down', 'When faith became my own', 'Something I’m proud of'];
+
+  PAGES.inner = (sub, id) => {
+    if (sub === 'patterns') sub = 'voices';
+    const tab = INNER[sub] ? sub : 'start';
+    const tabs = `<div class="tabs scroll">${Object.entries(INNER).map(([k, v]) => `<a class="btn${k === tab ? ' on' : ''}" href="#inner/${k}"${k === tab ? ' aria-current="page"' : ''}>${v}</a>`).join('')}<a class="btn" href="#dreams">Dreams ${icon('right')}</a></div>`;
+    const head = tab === 'start' ? innerHero() : `<div class="page-art">${A.labyrinth()}</div><h1>Inner life</h1><p class="sub">Getting to know yourself honestly, in the light of the Bible, and bringing all of it to God.</p>`;
+    return `${head}${tabs}${INNER_TABS[tab](id)}<p class="faint" style="margin-top:22px">${NOT_THERAPY}</p>`;
+  };
+  function innerHero() {
+    return `<section class="hero inner-hero" style="--sky:${INNER_SKY}">${stars(40)}${A.labyrinth()}
+      <h1>Inner life</h1>
+      <div class="greet">Getting to know yourself honestly, in the light of the Bible, and bringing all of it to God. Jung is used here as psychology, not as faith.</div>
+      <blockquote class="verse"><q>And the Lord God called Adam, and said to him: Where art thou?</q><cite>Genesis 3:9 · Douay-Rheims</cite></blockquote>
+      <p class="faint" style="position:relative;margin:12px 0 0;max-width:56ch">God knew where Adam was. The question was for Adam.</p>
+    </section>`;
+  }
   const entryList = (items, title, body, path) => items.length ? `<div class="card"><h2>Past entries · ${items.length}</h2>${[...items].sort((a, b) => b.date.localeCompare(a.date)).map(x => `<div class="entry"><details><summary>${title(x)}</summary><div style="margin-top:8px">${body(x)}</div><button class="small danger" style="margin-top:10px" data-act="del" data-coll="${path}" data-id="${x.id}" data-confirm="Delete this entry?">Delete</button></details></div>`).join('')}</div>` : '';
   const field = (label, val) => filled(val) ? `<h3>${label}</h3><div class="pre muted">${esc(val)}</div>` : '';
   const scripture = (text, ref) => `<p class="scripture">“${esc(text)}”<cite>${esc(ref)}</cite></p>`;
+  const workStart = () => `<div class="card glow"><h2>${icon('path')} Something’s stirring?</h2>
+      <p class="muted" style="margin-top:-6px">A row, a comment that stung, a temptation, a reaction far bigger than it should have been. Take it through, a step at a time.</p>
+      <form data-form="work"><textarea name="what" placeholder="What happened? Just the facts for now." aria-label="What happened"></textarea><div class="err"></div>
+      <div class="row" style="margin-top:10px"><button class="primary shrink">Start working through it</button></div></form></div>`;
+  const workCard = w => {
+    const p = workProgress(w), vn = voiceName(w.voiceId);
+    return `<a class="dream-card" href="#inner/work/${w.id}">
+      <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><div style="flex:1;min-width:0"><div class="faint">${fmt(w.date, { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</div><div class="t">${esc(workTitle(w))}</div></div>${miniRing(p, WSTEPS.length)}</div>
+      <div style="margin-top:8px">${vn ? `<span class="tag accent">${esc(vn)}</span>` : ''}${w.feelings.slice(0, 3).map(f => `<span class="tag">${esc(f)}</span>`).join('')}</div></a>`;
+  };
+  function comingBack() {
+    const out = [], list = arr => arr.map(([k, n]) => `<b>${esc(k)}</b> (${n})`).join(', ');
+    S.patterns.map(p => [p, voiceCount(p.id)]).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 3)
+      .forEach(([p, n]) => out.push(`<a href="#inner/voices/${p.id}">${esc(p.name || 'Unnamed')}</a> has come up ${n} times when you’ve worked something through.`));
+    const fc = {}; S.workings.forEach(w => w.feelings.forEach(f => { fc[f] = (fc[f] || 0) + 1; }));
+    const topF = Object.entries(fc).filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1]).slice(0, 3).map(([f, n]) => [f.toLowerCase(), n]);
+    if (topF.length) out.push(`The feelings that keep coming: ${list(topF)}.`);
+    const up = repeats(S.shadow.filter(x => x.kind !== 'admiration').map(x => x.qualities)).slice(0, 3);
+    const ad = repeats(S.shadow.filter(x => x.kind === 'admiration').map(x => x.qualities)).slice(0, 3);
+    if (up.length) out.push(`What keeps winding you up in other people: ${list(up)}. Is any of it in you?`);
+    if (ad.length) out.push(`What you keep admiring in other people: ${list(ad)}. It may be something to grow in yourself.`);
+    const dr = repeats(S.dreams.map(d => [d.symbols, d.people, d.places].join(','))).slice(0, 3);
+    if (dr.length) out.push(`In your dreams: ${list(dr)}. <a href="#dreams/symbols">Your symbols</a>`);
+    const fo = S.forgive.filter(x => x.stage < STAGES[x.kind].length).length;
+    if (fo) out.push(`You’re still working on ${count(fo, 'thing', 'things')} in <a href="#inner/forgive">Forgiving</a>.`);
+    return out;
+  }
+  const storyItem = x => `<div class="tl-item ${STORY_KIND[x.kind] ? x.kind : 'turn'}"><div class="tl-when">${esc(x.when || 'When?')} · ${STORY_KIND[x.kind] || STORY_KIND.turn}${filled(x.left) && filled(x.god) ? ' <span class="tag accent">Reflected on</span>' : ''}</div>
+      <details><summary class="serif" style="font-size:18px;color:var(--text-strong)">${esc(x.title)}</summary>
+        <label>What happened</label><textarea data-bind="story:${x.id}:what">${esc(x.what)}</textarea>
+        <label>What it left in me</label><textarea data-bind="story:${x.id}:left" placeholder="A belief about myself, a fear, a strength, a voice I still hear…">${esc(x.left)}</textarea>
+        <label>Where was God in it?</label><textarea data-bind="story:${x.id}:god" placeholder="Then, or looking back now">${esc(x.god)}</textarea>
+        <div class="row" style="margin-top:8px"><input type="text" data-bind="story:${x.id}:when" value="${esc(x.when)}" placeholder="Year, or your age" aria-label="When" style="max-width:180px"><button class="small danger shrink" data-act="del" data-coll="story" data-id="${x.id}" data-confirm="Delete this moment?">Delete</button></div>
+      </details></div>`;
+  function forgiveItem(x) {
+    const st = STAGES[x.kind], done = x.stage >= st.length, pr = x.prayed || [], prToday = pr.includes(today());
+    return `<div class="entry"><details${done ? '' : ' open'}><summary>${esc(x.who || (x.kind === 'me' ? 'Something to put right' : 'Someone'))}${done ? ' <span class="tag accent">Done</span>' : ` <span class="faint">${x.stage} of ${st.length}</span>`}</summary>
+      ${filled(x.what) ? `<div class="pre muted" style="margin:6px 0">${esc(x.what)}</div>` : ''}
+      <div class="path">${st.map((s, i) => `<button class="${i < x.stage ? 'on' : ''}" data-act="forgive-stage" data-id="${x.id}" data-k="${i + 1}" aria-pressed="${i < x.stage}"><span class="d"></span><span>${s}</span></button>`).join('')}</div>
+      ${x.kind === 'them' ? `<div class="row" style="margin-top:6px"><button class="small shrink${prToday ? ' on' : ''}" data-act="forgive-pray" data-id="${x.id}" aria-pressed="${prToday}">${icon('pray')} ${prToday ? 'Prayed for them today' : 'I’ve prayed for them today'}</button>${pr.length ? `<span class="faint">${count(pr.length, 'day', 'days')} of prayer for them</span>` : ''}</div>` : ''}
+      <textarea data-bind="forgive:${x.id}:note" placeholder="Notes: what’s changed, what’s still hard…" style="min-height:56px;margin-top:8px">${esc(x.note)}</textarea>
+      <button class="small danger" style="margin-top:8px" data-act="del" data-coll="forgive" data-id="${x.id}" data-confirm="Delete this?">Delete</button></details></div>`;
+  }
+  function workView(w) {
+    const p = workProgress(w), a = w.a, b = k => `data-bind="work:${w.id}:${k}"`, done = p === WSTEPS.length;
+    const body = k => {
+      if (k === 'feel') return `<div class="chips">${WFEEL.map(f => `<button class="chip${w.feelings.includes(f) ? ' on' : ''}" data-act="work-feel" data-id="${w.id}" data-k="${f}" aria-pressed="${w.feelings.includes(f)}">${f}</button>`).join('')}</div>
+        <div class="row" style="margin-top:6px"><div><label>Where did you feel it in your body?</label><input type="text" ${b('body')} value="${esc(a.body)}" placeholder="Tight chest, hot face, knot in my stomach"></div>
+        <div class="shrink"><label>How much did it take you over?</label><select data-change="work-strength" data-id="${w.id}" aria-label="How much it took you over">${[1, 2, 3, 4, 5].map(n => opt(String(n), `${n} of 5`, String(w.strength || 3))).join('')}</select></div></div>`;
+      if (k === 'voice') return `<textarea ${b('voice')} placeholder="This shows I’m…">${esc(a.voice)}</textarea>
+        <label>Is it one of your inner voices?</label>
+        ${S.patterns.length ? `<div class="chips">${S.patterns.map(v => `<button class="chip${w.voiceId === v.id ? ' on' : ''}" data-act="work-voice" data-id="${w.id}" data-k="${v.id}" aria-pressed="${w.voiceId === v.id}">${esc(v.name || 'Unnamed')}</button>`).join('')}</div>` : ''}
+        <form data-form="workvoice" data-id="${w.id}" class="row" style="margin-top:8px"><input type="text" name="name" maxlength="60" placeholder="${S.patterns.length ? 'Or name a new one' : 'Give it a name, like “the critic”'}" aria-label="Name a new inner voice"><button class="small shrink">Name it</button><div class="err" style="flex-basis:100%"></div></form>`;
+      if (k === 'god') return `${versesFor(w.feelings).map(([t, r]) => scripture(t, r)).join('')}<textarea ${b('god')} placeholder="What’s God saying to you through it?">${esc(a.god)}</textarea>`;
+      if (k === 'prayer') return `<textarea ${b('prayer')} placeholder="Lord…">${esc(a.prayer)}</textarea><div class="row" style="margin-top:8px"><button class="small shrink" data-act="work-pray" data-id="${w.id}">${icon('pray')} Keep it in My prayers</button></div>`;
+      if (k === 'step') return `<textarea ${b('step')}>${esc(a.step)}</textarea><div class="row" style="margin-top:8px"><button class="small shrink" data-act="work-task" data-id="${w.id}">${icon('tasks')} Make it a task for today</button></div>`;
+      return `<textarea ${b(k)}>${esc(a[k])}</textarea>`;
+    };
+    const step = ([k, t, q, hint], n) => `<div class="step"><span class="num${wDone(w, k) ? ' filled' : ''}">${n + 1}</span><span class="t">${t}</span><div class="body"><p class="muted" style="margin-top:2px">${q}</p>${body(k)}<p class="faint hint">${hint}</p></div></div>`;
+    return `<a class="btn small ghost" href="#inner/work" style="margin-bottom:14px">${icon('left')} All of them</a>
+      <div class="card glow dream-sheet">
+        <div class="row" style="flex-wrap:nowrap;align-items:flex-start"><input type="text" class="dream-title" data-bind="work:${w.id}:title" value="${esc(w.title)}" placeholder="${esc(workTitle(w) === 'Untitled' ? 'Give it a title' : workTitle(w))}" aria-label="Title" style="flex:1">${miniRing(p, WSTEPS.length, 46)}</div>
+        <p class="faint" style="margin:4px 0 0">${fmt(w.date, { weekday: 'long', day: 'numeric', month: 'long' })} · ${done ? 'Worked through' : `${p} of ${WSTEPS.length} steps done`} · it all saves as you type</p>
+      </div>
+      <div class="card">${WSTEPS.map(step).join('')}</div>
+      ${done ? `<div class="card" style="text-align:center"><p class="serif" style="font-size:19px;color:var(--text-strong);margin:0">Worked through. Thanks be to God.</p><p class="faint" style="margin-bottom:0">Come back to it if it stirs again. Healing is often slow.</p></div>` : ''}
+      <div class="row" style="margin-top:6px"><button class="small danger shrink" data-act="work-del" data-id="${w.id}">Delete this</button></div>`;
+  }
+  function voiceView(v) {
+    if (ui.talkVoice !== v.id) { ui.talkVoice = v.id; ui.talkWho = 'it'; ui.talkFresh = false; }
+    const talks = v.talks || [], cur = ui.talkFresh ? null : talks[talks.length - 1], past = talks.filter(t => t !== cur).reverse(), who = ui.talkWho, name = v.name || 'It';
+    const linked = S.workings.filter(w => w.voiceId === v.id).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+    const lines = t => t.lines.map(l => `<div class="line ${l.who === 'me' ? 'me' : 'it'}"><div class="who">${l.who === 'me' ? 'Me' : esc(name)}</div><div class="pre">${esc(l.t)}</div></div>`).join('');
+    return `<a class="btn small ghost" href="#inner/voices" style="margin-bottom:14px">${icon('left')} All voices</a>
+      <div class="card glow dream-sheet">
+        <input type="text" class="dream-title" data-bind="voice:${v.id}:name" value="${esc(v.name)}" placeholder="Give it a name" aria-label="Name" maxlength="60">
+        <p class="faint" style="margin:4px 0 0">Named ${fmt(v.created, { day: 'numeric', month: 'long', year: 'numeric' })}${linked.length ? ` · came up ${linked.length === 1 ? 'once' : linked.length + ' times'} in Work it through` : ''}</p>
+        <div class="grid" style="margin:12px 0 0">${VFIELDS.map(([k, l, ph, hint]) => `<div><label>${l}</label><textarea data-bind="voice:${v.id}:${k}" placeholder="${esc(ph)}">${esc(v[k])}</textarea>${hint ? `<p class="faint" style="margin:6px 0 0">${hint}</p>` : ''}</div>`).join('')}</div>
+      </div>
+      <div class="card glow"><h2>${icon('voice')} Talk to it</h2>
+        <p class="muted" style="margin-top:-6px">Let it speak, and write down what it says. Then answer it as yourself, and let it answer back. Keep going until something shifts, then bring the whole thing to God.</p>
+        <details><summary>How this works</summary><p class="faint">Jung called this <i>active imagination</i>: instead of arguing with a voice in your head, you give it a chair and have it out properly, on paper. You stay yourself the whole way through, with your own values; you don’t just do what it says. The psalmist does the same thing: “Why art thou sad, O my soul? and why dost thou trouble me? Hope in God” (Psalm 41:6 (42:5)). These voices are parts of you, not spirits. If one ever feels like it isn’t you, or tells you to hurt yourself or anyone else, stop, and talk to your GP or ring Samaritans on 116 123.</p></details>
+        ${cur && cur.lines.length ? `<div class="talk">${lines(cur)}</div>` : `<p class="faint" style="margin:10px 0 0">${ui.talkFresh ? 'A fresh conversation.' : 'No conversation yet.'} Start by letting it have its say.</p>`}
+        <form data-form="talk" data-id="${v.id}">
+          <div class="tabs" style="margin:14px 0 8px"><button type="button" class="small${who === 'it' ? ' on' : ''}" data-act="talk-who" data-k="it" aria-pressed="${who === 'it'}">${esc(name)} says</button><button type="button" class="small${who === 'me' ? ' on' : ''}" data-act="talk-who" data-k="me" aria-pressed="${who === 'me'}">I answer</button></div>
+          <textarea name="t" placeholder="${who === 'me' ? 'Answer it honestly, as yourself…' : 'Let it speak, in its own words…'}" aria-label="${who === 'me' ? 'What I say' : 'What it says'}"></textarea>
+          <div class="err"></div>
+          <div class="row" style="margin-top:10px"><button class="primary shrink">Add</button>${cur && cur.lines.length ? '<button type="button" class="small ghost shrink" data-act="talk-fresh">Start a new conversation</button>' : ''}</div>
+        </form></div>
+      ${linked.length ? `<div class="card"><h2>${icon('path')} When it came up</h2><ul class="list">${linked.map(w => `<li><a class="grow" href="#inner/work/${w.id}">${esc(workTitle(w))}<div class="faint">${fmt(w.date)}${w.feelings.length ? ` · ${esc(w.feelings.join(', ').toLowerCase())}` : ''}</div></a></li>`).join('')}</ul></div>` : ''}
+      ${past.length ? `<div class="card"><h2>Earlier conversations · ${past.length}</h2>${past.map(t => `<div class="entry"><details><summary>${fmt(t.date)} <span class="faint">${esc(((t.lines[0] || {}).t || '').slice(0, 50))}</span></summary><div class="talk">${lines(t)}</div><button class="small danger" style="margin-top:8px" data-act="talk-del" data-id="${v.id}" data-k="${t.id}">Delete this conversation</button></details></div>`).join('')}</div>` : ''}
+      <div class="row" style="margin-top:6px"><button class="small danger shrink" data-act="voice-del" data-id="${v.id}">Delete this voice</button></div>`;
+  }
   const INNER_TABS = {
-    shadow: () => `${scripture('And why seest thou the mote that is in thy brother’s eye; and seest not the beam that is in thy own eye?', 'Matthew 7:3')}
+    start: () => {
+      const open = S.workings.filter(w => workProgress(w) < WSTEPS.length).sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0)).slice(0, 3);
+      const cb = comingBack(), dom = FN[S.settings.dominant] ? S.settings.dominant : '', opp = dom ? OPP[dom] : '';
+      const nWork = S.workings.length, nDone = nWork - S.workings.filter(w => workProgress(w) < WSTEPS.length).length;
+      const nOpen = S.forgive.filter(x => x.stage < STAGES[x.kind].length).length;
+      const tiles = [
+        ['#inner/work', 'path', 'Work it through', 'When something stirs you up, take it step by step, from what happened to what God says.', nWork ? `${nWork} so far · ${nDone} finished` : 'Not used yet'],
+        ['#inner/voices', 'voice', 'Inner voices', 'Name the voices in your head, find out where they came from, and talk back.', S.patterns.length ? count(S.patterns.length, 'voice named', 'voices named') : 'None named yet'],
+        ['#inner/shadow', 'eye', 'Shadow', 'What winds you up in other people, what you admire, and what it shows about you.', S.shadow.length ? count(S.shadow.length, 'entry', 'entries') : 'Nothing logged yet'],
+        ['#inner/masks', 'mask', 'Masks', 'Who you are at work, with mates and online, and who you are with God.', S.masks.length ? count(S.masks.length, 'place', 'places') : 'Not started'],
+        ['#inner/forgive', 'forgive', 'Forgiving', 'People you’re forgiving, and things you need to put right.', S.forgive.length ? `${nOpen} still in progress` : 'Nothing yet'],
+        ['#inner/story', 'story', 'My story', 'The moments that made you, and where God was in them.', S.story.length ? count(S.story.length, 'moment', 'moments') : 'Not started'],
+        ['#dreams', 'moon', 'Dreams', 'Write them down and work through them, Jung’s way.', S.dreams.length ? count(S.dreams.length, 'dream', 'dreams') : 'None yet']
+      ];
+      return `<div class="grid">${workStart()}
+        ${open.length ? `<div class="card"><h2>${icon('later')} Carry on</h2><ul class="list">${open.map(w => `<li><a class="grow" href="#inner/work/${w.id}">${esc(workTitle(w))}<div class="faint">${fmt(w.date)} · ${workProgress(w)} of ${WSTEPS.length} steps</div></a>${miniRing(workProgress(w), WSTEPS.length)}</li>`).join('')}</ul></div>`
+          : `<div class="card"><h2>${icon('star')} Where to start</h2><ul class="list">
+              <li><a class="grow" href="#inner/voices">Name the inner voice you hear most<div class="faint">The critic, not good enough, has to win…</div></a></li>
+              <li><a class="grow" href="#inner/story">Put a few moments in My story<div class="faint">Your first memory, a loss, a turning point</div></a></li>
+              <li><a class="grow" href="#inner/masks">Answer one question honestly<div class="faint">Who are you when nobody’s watching but God?</div></a></li></ul></div>`}
+        </div>
+        <div class="grid">
+          <div class="card glow"><h2>${icon('star')} What keeps coming back</h2>${cb.length ? `<ul class="list">${cb.map(x => `<li><span class="grow">${x}</span></li>`).join('')}</ul>` : empty('Nothing yet. As you work things through, name your inner voices and log who gets to you, the threads that keep coming back show up here.')}<p class="faint" style="margin-bottom:0">What repeats is usually what matters. Take it to God by name.</p></div>
+          <div class="card"><h2>${icon('pray')} Your opposite side</h2>
+            ${opp ? `<p style="margin-top:0">You lean on <b>${FN[dom].name}</b>, so your opposite side is <b class="accent">${FN[opp].name}</b>: ${FN[opp].what.charAt(0).toLowerCase() + FN[opp].what.slice(1)}</p><p class="muted">Jung called it the <i>inferior function</i>. It’s where we’re least sure of ourselves and least defended, so it’s often where the shadow slips out, and where growth happens.</p><p class="faint">${FN[opp].grow}</p>`
+              : '<p class="muted" style="margin-top:0">Jung said each of us leans on one of four ways of taking in the world: thinking, feeling, sensation or intuition. The one opposite yours is where you’re weakest, and where growth happens. Which do you lean on most?</p>'}
+            <select data-change="dominant" aria-label="Main function" style="max-width:320px"><option value="">Not sure yet</option>${Object.entries(FN).map(([k, f]) => opt(k, `${f.name}: ${f.what}`, dom)).join('')}</select>
+          </div>
+        </div>
+        <h2 style="margin:6px 0 12px">Ways in</h2>
+        <div class="dream-grid">${tiles.map(([href, ic, t, d, n]) => `<a class="dream-card" href="${href}"><div class="row" style="flex-wrap:nowrap;gap:10px"><span class="tile-ico">${icon(ic)}</span><div class="t" style="margin:0">${t}</div></div><p class="muted" style="margin:8px 0 8px;font-size:14px">${d}</p><div class="faint">${n}</div></a>`).join('')}</div>`;
+    },
+    work: id => {
+      if (id) { const w = S.workings.find(x => x.id === id); if (w) return workView(w); }
+      const list = [...S.workings].sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+      return `${scripture('With all watchfulness keep thy heart, because life issueth out from it.', 'Proverbs 4:23')}
+        <div class="guide"><b>When something stirs you up</b>, take it through these nine steps. They follow Jung’s way of getting to the root of a reaction: the facts, the feeling, where it really comes from and the story it tells you. Then they test that story against Scripture and bring it all to God. Do as many steps as you like; it saves as you type.</div>
+        ${workStart()}
+        ${list.length ? `<div class="dream-grid">${list.map(workCard).join('')}</div>` : ''}`;
+    },
+    shadow: () => {
+      const tagged = arr => arr.map(([k, n]) => `<span class="tag ${n > 2 ? 'accent' : ''}" style="font-size:13px;margin:0">${esc(k)} ×${n}</span>`).join('');
+      const up = repeats(S.shadow.filter(x => x.kind !== 'admiration').map(x => x.qualities)), ad = repeats(S.shadow.filter(x => x.kind === 'admiration').map(x => x.qualities));
+      return `${scripture('And why seest thou the mote that is in thy brother’s eye; and seest not the beam that is in thy own eye?', 'Matthew 7:3')}
       <div class="guide"><b>The shadow</b> is Jung’s word for the parts of ourselves we don’t want to see. We often meet them in other people: when someone gets to you far more than they should, you may be <i>projecting</i>, seeing your own beam in their eye. Admiration works the same way, the other way round: Jung said the shadow holds good things too, so a quality you admire in someone is often one that’s in you but hasn’t grown yet. Owning the shadow doesn’t mean excusing sin. It means being honest with yourself and bringing it to God: turning what winds you up towards something good, and growing what you admire.</div>
       <div class="card"><h2>${icon('eye')} Someone got to me</h2>
         <form data-form="shadow">
@@ -880,23 +1112,59 @@
           <label data-q="gift">${SHADOW_Q.irritation.gift}</label><textarea name="gift"></textarea>
           <div class="row" style="margin-top:12px"><button class="primary shrink">Save</button></div><div class="err"></div>
         </form></div>
-      ${entryList(S.shadow, x => `${x.kind === 'admiration' ? 'Admired' : 'Wound up'}: ${esc(tags(x.qualities).join(', ') || (x.what || '').slice(0, 40) || '…')} <span class="faint">${fmt(x.date)}</span>`, x => `${field('What happened', x.what)}${field('In me', x.inme)}${field(x.kind === 'admiration' ? 'How I’ll grow it' : 'Could become', x.gift)}`, 'shadow')}`,
-    patterns: () => {
-      const of = kind => repeats(S.shadow.filter(x => x.kind === kind).map(x => x.qualities));
-      const shUp = of('irritation'), shAd = of('admiration'), dr = repeats(S.dreams.map(x => [x.symbols, x.people, x.places].join(',')));
-      const chips = (arr, link) => arr.length ? arr.map(([k, n]) => link ? `<button class="chip${n > 2 ? ' on' : ''}" data-act="dream-filter" data-k="${esc(k)}" data-go="1">${esc(k)} ×${n}</button>` : `<span class="tag ${n > 2 ? 'accent' : ''}" style="font-size:13px;margin:0 6px 6px 0">${esc(k)} ×${n}</span>`).join('') : empty('Nothing repeating yet.');
-      return `${scripture('Prove me, O God, and know my heart: examine me, and know my paths.', 'Psalm 138:23 (139:23)')}
-      <div class="guide"><b>Patterns.</b> Jung called them <i>complexes</i>: knots of feeling that take us over when something touches them. We all have them. Naming one takes some of its power away, and gives you something specific to bring to God. This page draws on your shadow log and your dreams to show what keeps coming back.</div>
-      <div class="grid">
-        <div class="card"><h2>What keeps winding you up</h2><div>${chips(shUp)}</div><h3 style="margin-top:14px">What you keep admiring</h3><div>${chips(shAd)}</div></div>
-        <div class="card"><h2>In your dreams</h2><div class="chips">${chips(dr, true)}</div></div>
-      </div>
-      <div class="card"><h2>${icon('plus')} Name a pattern</h2>
-        <form data-form="pattern"><input type="text" name="name" placeholder="A name for it, like “not good enough” or “the critic”" aria-label="Pattern name">
-          <div class="row"><div><label>How does it show up?</label><textarea name="signs"></textarea></div><div><label>What sets it off?</label><textarea name="triggers"></textarea></div></div>
-          <div class="row" style="margin-top:12px"><button class="primary shrink">Save</button></div><div class="err"></div></form>
-        ${S.patterns.map(p => `<div class="entry"><details><summary>${esc(p.name)} <span class="faint">${fmt(p.created)}</span></summary>${field('How it shows up', p.signs)}${field('What sets it off', p.triggers)}<button class="small danger" style="margin-top:8px" data-act="del" data-coll="patterns" data-id="${p.id}" data-confirm="Delete this pattern?">Delete</button></details></div>`).join('')}
-      </div>`;
+      ${up.length || ad.length ? `<div class="card"><h2>${icon('star')} Over time</h2>${up.length ? `<h3 style="margin-top:0">What keeps winding you up</h3><div class="chips">${tagged(up)}</div>` : ''}${ad.length ? `<h3>What you keep admiring</h3><div class="chips">${tagged(ad)}</div>` : ''}<p class="faint" style="margin:12px 0 0">A quality that keeps coming up is worth taking to God: one to face, or one to grow.</p></div>` : ''}
+      ${entryList(S.shadow, x => `${x.kind === 'admiration' ? 'Admired' : 'Wound up'}: ${esc(tags(x.qualities).join(', ') || (x.what || '').slice(0, 40) || '…')} <span class="faint">${fmt(x.date)}</span>`, x => `${field('What happened', x.what)}${field('In me', x.inme)}${field(x.kind === 'admiration' ? 'How I’ll grow it' : 'Could become', x.gift)}${x.kind === 'admiration' ? '' : `<button class="small" style="margin-top:10px" data-act="shadow-work" data-id="${x.id}">Work it through ${icon('right')}</button>`}`, 'shadow')}`;
+    },
+    voices: id => {
+      if (id) { const v = S.patterns.find(x => x.id === id); if (v) return voiceView(v); }
+      const list = [...S.patterns].sort((a, b) => voiceCount(b.id) - voiceCount(a.id) || (b.created || '').localeCompare(a.created || ''));
+      return `${scripture('Why art thou sad, O my soul? and why dost thou trouble me? Hope in God, for I will still give praise to him…', 'Psalm 41:6 (42:5)')}
+        <div class="guide"><b>Inner voices.</b> Most of us carry a few voices that pipe up at the worst moments: the critic, the one that says you’re not good enough, the one that has to win. Jung called them <i>complexes</i>: knots of feeling, often from long ago, that can take us over for a while and seem to have a mind of their own. Naming one takes some of its power away. Talking back to it, the way the psalmist talks to his own soul and points it to God, takes away more.</div>
+        <div class="card glow"><h2>${icon('plus')} Name a voice</h2><form data-form="voice">
+          <div class="chips" style="margin-bottom:10px">${VOICE_IDEAS.map(n => `<button type="button" class="chip" data-act="voice-idea" data-k="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+          <input type="text" name="name" placeholder="A name for it, or pick one above" aria-label="Name" maxlength="60">
+          <label>What does it say?</label><input type="text" name="says" placeholder="“You’ll mess this up like you always do.”">
+          <div class="err"></div><div class="row" style="margin-top:12px"><button class="primary shrink">Name it</button></div></form></div>
+        ${list.length ? `<div class="dream-grid">${list.map(v => { const n = voiceCount(v.id), t = (v.talks || []).length; return `<a class="dream-card" href="#inner/voices/${v.id}"><div class="faint">Named ${fmt(v.created)}</div><div class="t">${esc(v.name || 'Unnamed')}</div>${filled(v.says) ? `<p class="muted serif" style="margin:6px 0 8px;font-style:italic">“${esc(unquote(v.says))}”</p>` : '<p class="faint" style="margin:6px 0 8px">Open it to get to know it.</p>'}<div class="faint">${n ? `Came up ${n === 1 ? 'once' : n + ' times'}` : 'Not linked to anything yet'}${t ? ` · ${count(t, 'conversation', 'conversations')}` : ''}</div></a>`; }).join('')}</div>` : ''}`;
+    },
+    masks: () => {
+      const free = MASK_PLACES.filter(p => !S.masks.some(m => m.place.toLowerCase() === p.toLowerCase()));
+      return `${scripture('…man seeth those things that appear, but the Lord beholdeth the heart.', '1 Samuel 16:7')}
+        <div class="guide"><b>The persona</b> is Jung’s word for the face we show the world, after the Latin for an actor’s mask. Everyone needs one: you’re not the same at work as you are with your family, and you shouldn’t be. The trouble starts when you forget it’s a mask, or when the gap between the mask and you gets so wide you’re living two lives. After the fall, the first thing Adam did was hide: “I was afraid, because I was naked, and I hid myself” (Genesis 3:10). The first thing God did was call him out.</div>
+        <div class="card glow"><h2>${icon('pray')} Who are you when nobody’s watching but God?</h2><textarea data-bind="inner:alone" placeholder="Be honest. Nobody else will read this.">${esc(S.inner.alone)}</textarea><p class="faint" style="margin:8px 0 0">Saves as you type. Come back to it now and then; the answer changes as you do.</p></div>
+        <div class="card"><h2>${icon('mask')} Your masks</h2><p class="muted" style="margin-top:-6px">Pick the places in your life, then be honest about each one.</p>
+          ${free.length ? `<div class="chips">${free.map(p => `<button class="chip" data-act="mask-add" data-k="${esc(p)}">${icon('plus')} ${esc(p)}</button>`).join('')}</div>` : ''}
+          <form data-form="mask" class="row" style="margin-top:10px"><input type="text" name="place" placeholder="Somewhere else" aria-label="Another place" maxlength="40"><button class="small shrink">Add</button><div class="err" style="flex-basis:100%"></div></form></div>
+        ${S.masks.map(m => `<div class="card"><div class="row" style="flex-wrap:nowrap"><h2 style="margin:0;flex:1">${esc(m.place)}</h2><button class="small ghost shrink" data-act="del" data-coll="masks" data-id="${m.id}" data-confirm="Remove ${esc(m.place)} and what you wrote?" aria-label="Remove ${esc(m.place)}">${icon('x')}</button></div>
+          <div class="grid" style="margin:8px 0 0">${MFIELDS.map(([k, l, ph]) => `<div><label>${l}</label><textarea data-bind="mask:${m.id}:${k}" placeholder="${esc(ph)}">${esc(m[k])}</textarea></div>`).join('')}</div></div>`).join('')}
+        <p class="faint">Goals asks the same question about what you’re aiming for: for God, or to be seen? <a href="#goals">Go to Goals</a></p>`;
+    },
+    forgive: () => {
+      const them = S.forgive.filter(x => x.kind === 'them'), me = S.forgive.filter(x => x.kind === 'me');
+      return `${scripture('Bearing with one another, and forgiving one another, if any have a complaint against another: even as the Lord hath forgiven you, so do you also.', 'Colossians 3:13')}
+        <div class="guide"><b>Forgiving</b> isn’t saying it was fine. It doesn’t mean trusting them again, and it never means staying somewhere you’re being hurt. It means handing the debt to God so you stop carrying it. It’s usually a decision first and a feeling later, and you may have to make it more than once: Jesus said seventy times seven (Matthew 18:22). From the shadow side: what we find hardest to forgive in someone is sometimes something we haven’t faced in ourselves. Not always. Sometimes they just wronged you.</div>
+        <div class="card glow"><h2>${icon('forgive')} Add one</h2><form data-form="forgive">
+          <div class="row"><select name="kind" aria-label="Which kind">${opt('them', 'Someone I need to forgive', 'them')}${opt('me', 'Something I need to put right', '')}</select><input type="text" name="who" placeholder="Who? (No real name needed: “a mate”, “my brother”)" aria-label="Who" maxlength="60" style="flex:2 1 220px"></div>
+          <label>What happened?</label><textarea name="what"></textarea>
+          <div class="err"></div><div class="row" style="margin-top:12px"><button class="primary shrink">Add</button></div></form></div>
+        <div class="grid">
+          <div class="card"><h2>Forgiving</h2>${them.length ? them.map(forgiveItem).join('') : empty('No one yet.')}
+            <div style="margin-top:14px">${scripture('But I say to you, Love your enemies: do good to them that hate you: and pray for them that persecute and calumniate you.', 'Matthew 5:44')}</div></div>
+          <div class="card"><h2>Putting right</h2>${me.length ? me.map(forgiveItem).join('') : empty('Nothing yet.')}
+            <div style="margin-top:14px">${scripture('If it be possible, as much as is in you, have peace with all men.', 'Romans 12:18')}</div></div>
+        </div>`;
+    },
+    story: () => {
+      const num = s => { const m = String(s || '').match(/\d+/); return m ? Number(m[0]) : Infinity; };
+      const list = [...S.story].sort((a, b) => num(a.when) - num(b.when) || (a.createdAt || 0) - (b.createdAt || 0));
+      return `${scripture('You thought evil against me: but God turned it into good.', 'Genesis 50:20')}
+        <div class="guide"><b>Your story.</b> Near the end of his life Jung looked back over it and wrote that the inner events were the ones worth telling, more than the outer ones. Write down the moments that made you: the good ones, the hard ones and the turning points. For each one, ask what it left in you, and where God was in it. Joseph said the words above to his brothers years after they sold him. Some things only make sense looking back.</div>
+        <div class="card glow"><h2>${icon('plus')} Add a moment</h2><form data-form="story">
+          <div class="chips" style="margin-bottom:10px">${STORY_IDEAS.map(n => `<button type="button" class="chip" data-act="story-idea" data-k="${esc(n)}">${esc(n)}</button>`).join('')}</div>
+          <div class="row"><input type="text" name="title" placeholder="What was it?" aria-label="What was it" maxlength="80" style="flex:3 1 220px"><input type="text" name="when" placeholder="Year, or your age" aria-label="When" maxlength="20" style="flex:1 1 120px"><select name="kind" aria-label="What kind">${Object.entries(STORY_KIND).map(([k, v]) => opt(k, v, 'turn')).join('')}</select></div>
+          <label>What happened?</label><textarea name="what"></textarea>
+          <div class="err"></div><div class="row" style="margin-top:12px"><button class="primary shrink">Add to my story</button><span class="faint">Use years or ages, but stick to one, so they stay in order.</span></div></form></div>
+        ${list.length ? `<div class="card"><h2>${icon('story')} Your story so far</h2><div class="tl">${list.map(storyItem).join('')}</div><p class="faint" style="margin:4px 0 0">Tap a moment to write what it left in you, and where God was in it.</p></div>` : ''}`;
     }
   };
   function repeats(list) {
@@ -955,7 +1223,7 @@
         <ul class="muted" style="padding-left:20px;margin:0">
           <li><b>The Bible comes first.</b> Jung is used only as psychology, to help you know yourself honestly. He isn’t a guide to God.</li>
           <li><b>Where Jung’s own religious ideas go beyond or against Scripture, they’re left out.</b> So there’s no fortune-telling from dreams, signs or coincidences (Deuteronomy 18:10).</li>
-          <li><b>Kept, with Scripture alongside:</b> the shadow (Matthew 7:3), the persona and doing good to be seen (Matthew 6:1), the four functions, dreams as a way to know yourself (God speaks through dreams many times in the Bible), and patterns that keep coming back.</li>
+          <li><b>Kept, with Scripture alongside:</b> the shadow (Matthew 7:3), the persona and doing good to be seen (Matthew 6:1), the four functions, dreams as a way to know yourself (God speaks through dreams many times in the Bible), complexes as inner voices you can name and talk back to (Jung’s <i>active imagination</i>, done the way the psalmist speaks to his own soul, Psalm 41:6 (42:5)), and looking back over your life as a whole.</li>
           <li><b>Habits use James Clear’s <i>Atomic Habits</i></b> (2018): practical psychology for building good habits and breaking bad ones, with Scripture alongside.</li>
           <li>This isn’t therapy. If something heavy comes up, talk to your GP, a priest or someone you trust.</li>
         </ul></div>
@@ -977,7 +1245,7 @@
   function setQuick(k) { ui.quick = k; renderQuick(); }
 
   // ---------- rendering ----------
-  function route() { const [p, sub] = (location.hash.slice(1) || 'today').split('/'); return PAGES[p] ? [p, sub] : ['today']; }
+  function route() { const [p, sub, id] = (location.hash.slice(1) || 'today').split('/'); return PAGES[p] ? [p, sub, id] : ['today']; }
   function renderNav(page) {
     const st = prayStreak(), prayed = prayedOn(today());
     $('#sidebar').innerHTML = `<div class="brand"><img src="icon.svg" alt="" width="28" height="28"> Life</div>
@@ -986,10 +1254,12 @@
       <a class="season-pill" href="#pray"><b>${prayed ? 'Prayed today' : 'Pray today'}</b>${st > 1 ? `<span class="faint"> · ${st} days running</span>` : ''}<div style="margin-top:8px">${weekDots()}</div></a>`;
   }
   function render(animate = true) {
-    const [page, sub] = route();
+    const [page, sub, id] = route();
     ui.animate = animate;
     main.classList.toggle('still', !animate);
-    main.innerHTML = PAGES[page](sub);
+    main.innerHTML = PAGES[page](sub, id);
+    const tb = main.querySelector('.tabs.scroll'), on = tb && tb.querySelector('.on');
+    if (on && tb.scrollWidth > tb.clientWidth) tb.scrollLeft += on.getBoundingClientRect().left - tb.getBoundingClientRect().left - 16;
     renderNav(page);
     $('#topTitle').textContent = TITLES[page];
     document.title = `${TITLES[page]} · Life`;
@@ -1087,6 +1357,48 @@
       if (!confirm('Delete this dream and everything you wrote about it?')) return;
       S.dreams = S.dreams.filter(x => x.id !== el.dataset.id); save(); location.hash = 'dreams';
     },
+    // inner life
+    'work-feel': el => { const w = find('workings', el.dataset.id); if (!w || !WFEEL.includes(el.dataset.k)) return; toggleIn(w.feelings, el.dataset.k); w.updated = today(); save(); later(el, 'on', rerender); },
+    'work-voice': el => { const w = find('workings', el.dataset.id); if (!w) return; w.voiceId = w.voiceId === el.dataset.k ? '' : el.dataset.k; w.updated = today(); save(); later(el, 'on', rerender); },
+    'work-pray': el => {
+      const w = find('workings', el.dataset.id), t = w ? (w.a.prayer || '').trim() : '';
+      if (!t) { toast('Write your prayer first.'); return; }
+      S.myPrayers.unshift({ id: uid(), title: workTitle(w).slice(0, 60), text: t, created: today() }); save(); toast('Kept in My prayers');
+    },
+    'work-task': el => {
+      const w = find('workings', el.dataset.id), t = w ? (w.a.step || '').trim() : '';
+      if (!t) { toast('Write the step first.'); return; }
+      S.tasks.push({ id: uid(), title: t.replace(/\s+/g, ' ').slice(0, 140), due: today(), done: false, postpones: 0, created: today() }); save(); toast('Added to today’s tasks');
+    },
+    'work-del': el => {
+      if (!confirm('Delete this and everything you wrote in it?')) return;
+      S.workings = S.workings.filter(x => x.id !== el.dataset.id); save(); location.hash = 'inner/work';
+    },
+    'shadow-work': el => { const x = find('shadow', el.dataset.id); if (!x) return; const w = newWorking(x.what); S.workings.push(w); save(); location.hash = `inner/work/${w.id}`; },
+    'voice-idea': el => { const f = el.closest('form'); if (f) { f.elements.name.value = el.dataset.k; f.elements.says.focus(); } },
+    'voice-del': el => {
+      if (!confirm('Delete this voice and your conversations with it?')) return;
+      S.patterns = S.patterns.filter(x => x.id !== el.dataset.id);
+      S.workings.forEach(w => { if (w.voiceId === el.dataset.id) w.voiceId = ''; });
+      save(); location.hash = 'inner/voices';
+    },
+    'talk-who': el => {
+      const t = main.querySelector('form[data-form="talk"] textarea'), keep = t ? t.value : '';
+      ui.talkWho = el.dataset.k === 'me' ? 'me' : 'it'; rerender();
+      const t2 = main.querySelector('form[data-form="talk"] textarea'); if (t2) { t2.value = keep; t2.focus(); }
+    },
+    'talk-fresh': () => { ui.talkFresh = true; ui.talkWho = 'it'; rerender(); },
+    'talk-del': el => {
+      if (!confirm('Delete this conversation?')) return;
+      const v = find('patterns', el.dataset.id); if (v) v.talks = (v.talks || []).filter(t => t.id !== el.dataset.k); commit();
+    },
+    'mask-add': el => { S.masks.push(newMask(el.dataset.k)); commit(); },
+    'forgive-stage': el => {
+      const x = find('forgive', el.dataset.id), k = Number(el.dataset.k); if (!x || !k) return;
+      x.stage = x.stage === k ? k - 1 : k; if (x.stage === STAGES[x.kind].length) toast('Thanks be to God.'); commit();
+    },
+    'forgive-pray': el => { const x = find('forgive', el.dataset.id); if (!x) return; toggleIn(x.prayed, today()); if (x.prayed.includes(today())) toast('Amen.'); commit(); },
+    'story-idea': el => { const f = el.closest('form'); if (f) { f.elements.title.value = el.dataset.k; f.elements.when.focus(); } },
     fruit: el => { const wk = weekKey(today()), r = S.reviews[wk] = S.reviews[wk] || {}; r.fruit = r.fruit === el.dataset.k ? '' : el.dataset.k; commit(); },
     'quick-type': el => setQuick(el.dataset.k),
     backup: () => {
@@ -1145,7 +1457,28 @@
     },
     dreamquick: f => { S.dreams.push(newDream({ text: req(f.text, 'Write the dream down first.') })); toast('Dream saved. Work through it when you have time.'); },
     shadow: f => { S.shadow.push({ id: uid(), date: dateOr(f.date), kind: f.kind === 'admiration' ? 'admiration' : 'irritation', strength: Number(f.strength) || 3, what: req(f.what, 'Say what happened first.'), qualities: f.qualities || '', inme: f.inme || '', gift: f.gift || '' }); toast('Saved'); },
-    pattern: f => { S.patterns.push({ id: uid(), name: req(f.name, 'Give it a name.'), signs: f.signs || '', triggers: f.triggers || '', created: today() }); toast('Pattern named'); },
+    work: f => { const w = newWorking(req(f.what, 'Say what happened first.')); S.workings.push(w); toast('Saved. Take it a step at a time.'); return `inner/work/${w.id}`; },
+    workvoice: (f, form) => {
+      const w = find('workings', form.dataset.id), v = newVoice({ name: req(f.name, 'Give it a name.').slice(0, 60) });
+      S.patterns.push(v); if (w) { w.voiceId = v.id; w.updated = today(); } toast('Voice named');
+    },
+    voice: f => { const v = newVoice({ name: req(f.name, 'Give it a name.').slice(0, 60), says: (f.says || '').trim() }); S.patterns.push(v); toast('Named. Now get to know it.'); return `inner/voices/${v.id}`; },
+    talk: (f, form) => {
+      const v = find('patterns', form.dataset.id); if (!v) return;
+      const t = req(f.t, 'Write something first.');
+      let cur = ui.talkFresh ? null : v.talks[v.talks.length - 1];
+      if (!cur) { cur = { id: uid(), date: today(), lines: [] }; v.talks.push(cur); ui.talkFresh = false; }
+      cur.lines.push({ who: ui.talkWho, t }); ui.talkWho = ui.talkWho === 'me' ? 'it' : 'me';
+    },
+    mask: f => { S.masks.push(newMask(req(f.place, 'Name the place first.'))); },
+    forgive: f => {
+      req((f.who || '') + (f.what || ''), 'Say who or what first.');
+      S.forgive.push({ id: uid(), kind: f.kind === 'me' ? 'me' : 'them', who: (f.who || '').trim(), what: (f.what || '').trim(), stage: 0, prayed: [], note: '', created: today() }); toast('Added');
+    },
+    story: f => {
+      S.story.push({ id: uid(), title: req(f.title, 'Say what it was first.'), when: (f.when || '').trim(), kind: STORY_KIND[f.kind] ? f.kind : 'turn', what: (f.what || '').trim(), left: '', god: '', created: today(), createdAt: Date.now() });
+      toast('Added to your story');
+    },
     request: f => { S.requests.push({ id: uid(), text: req(f.text, 'Say who or what to pray for.'), created: today(), answered: '' }); toast('Added to your prayer list'); },
     myprayer: f => { S.myPrayers.unshift({ id: uid(), title: (f.title || '').trim(), text: req(f.text, 'Write the prayer first.'), created: today() }); toast('Kept in My prayers'); },
     quick: f => {
@@ -1171,6 +1504,7 @@
       rerender();
       const again = main.querySelector(`form[data-form="${name}"] input[type=text]`);
       if (again && ['task', 'step', 'date', 'request', 'score'].includes(name)) again.focus();
+      if (name === 'talk') { const t = main.querySelector('form[data-form="talk"] textarea'); if (t) t.focus(); }
     } catch (ex) { if (err) err.textContent = ex.message; else toast(ex.message); }
   });
   document.addEventListener('input', e => {
@@ -1189,6 +1523,21 @@
     else if (type === 'dreamimg') { const d = find('dreams', a); if (d) { (d.a.images = d.a.images || {})[el.dataset.name] = v; d.analysed = today(); } }
     else if (type === 'habitf') { const h = find('habits', a); if (h && ['name', 'identity', 'cue', 'attract', 'easy', 'reward'].includes(c)) h[c] = v; }
     else if (type === 'symbol') S.symbolNotes[el.dataset.name] = v;
+    else if (type === 'work') {
+      const w = find('workings', a);
+      if (w && c === 'title') w.title = v;
+      else if (w && (c === 'body' || WSTEPS.some(x => x[0] === c))) {
+        w.a[c] = v;
+        const st = el.closest('.step'), n = st && st.querySelector('.num');
+        if (n) n.classList.toggle('filled', wDone(w, c === 'body' ? 'feel' : c));
+      }
+      if (w) w.updated = today();
+    }
+    else if (type === 'voice') { const p = find('patterns', a); if (p && (c === 'name' || VFIELDS.some(x => x[0] === c))) p[c] = c === 'name' ? v.slice(0, 60) : v; }
+    else if (type === 'mask') { const m = find('masks', a); if (m && MFIELDS.some(x => x[0] === c)) m[c] = v; }
+    else if (type === 'forgive') { const x = find('forgive', a); if (x && c === 'note') x.note = v; }
+    else if (type === 'story') { const x = find('story', a); if (x && ['what', 'left', 'god', 'when'].includes(c)) x[c] = v; }
+    else if (type === 'inner' && a === 'alone') S.inner.alone = v;
     else if (type === 'setting' && a === 'name') S.settings.name = v.slice(0, 40);
     else if (type === 'reading-note') { const e2 = [...S.reading.log].reverse().find(x => x.date === today()); if (e2) e2.note = v; }
     save();
@@ -1197,6 +1546,7 @@
     const el = e.target;
     if (el.id === 'restoreFile') return restore(el);
     if (el.dataset.change === 'shadow-kind' && el.form) shadowQuestions(el.form, el.value);
+    if (el.dataset.change === 'work-strength') { const w = find('workings', el.dataset.id); if (w) { w.strength = Math.min(5, Math.max(1, Number(el.value) || 3)); save(); } }
     if (el.dataset.change === 'dominant') { S.settings.dominant = FN[el.value] ? el.value : ''; commit(); toast('Saved'); }
     if (el.dataset.change === 'dream-refresh' || el.dataset.change === 'refresh') setTimeout(rerender, 0);
     if (el.dataset.change === 'habit-fn') { const h = find('habits', el.dataset.id); if (h && FN[el.value]) { h.fn = el.value; commit(); } }

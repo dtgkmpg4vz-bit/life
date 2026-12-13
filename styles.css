@@ -473,3 +473,39 @@ html { -webkit-text-size-adjust: 100%; }
   input[type=text], input[type=number], input[type=date], input[type=search], select, textarea { font-size: 16px; }
   button, a, .chip, .check { -webkit-tap-highlight-color: transparent; }
 }
+
+/* ---------- version 6: Inner life ---------- */
+.inner-hero .labyrinth { position: absolute; right: 26px; top: 50%; width: 230px; height: auto; transform: translateY(-50%); color: #c9fbf4; opacity: .28; pointer-events: none; }
+.inner-hero .greet, .inner-hero .verse { max-width: 560px; }
+.tile-ico { display: inline-grid; place-items: center; width: 34px; height: 34px; flex: 0 0 34px; border-radius: 50%; background: var(--accent-soft); color: var(--accent-2); box-shadow: inset 0 0 0 1px rgba(69,214,203,.3); }
+.step .scripture { font-size: 16px; margin: 10px 0 12px; }
+button.small.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent-2); }
+/* talking to an inner voice */
+.talk { display: flex; flex-direction: column; gap: 8px; margin: 14px 0 4px; }
+.talk .line { max-width: 86%; padding: 9px 13px; border-radius: 16px; border: 1px solid var(--line-2); background: rgba(255,255,255,.035); }
+.talk .line.it { align-self: flex-start; border-bottom-left-radius: 5px; font: italic 16px/1.5 var(--serif); color: var(--text-strong); }
+.talk .line.me { align-self: flex-end; border-bottom-right-radius: 5px; background: var(--accent-soft); border-color: rgba(69,214,203,.35); }
+.talk .who { font: 600 10.5px var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--faint); margin-bottom: 3px; }
+/* forgiving: a path of steps */
+.path { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); margin: 10px 0 4px; }
+.path button { display: flex; gap: 9px; align-items: flex-start; text-align: left; font-size: 13.5px; line-height: 1.35; padding: 9px 11px; }
+.path .d { width: 18px; height: 18px; flex: 0 0 18px; border-radius: 50%; border: 1.5px solid var(--accent); margin-top: 1px; transition: all .25s; }
+.path button.on { background: var(--accent-soft); border-color: rgba(69,214,203,.45); color: var(--text-strong); }
+.path button.on .d { background: var(--accent); box-shadow: 0 0 10px rgba(69,214,203,.8); }
+/* my story: a timeline */
+.tl { position: relative; padding-left: 28px; }
+.tl::before { content: ""; position: absolute; left: 9px; top: 8px; bottom: 8px; width: 2px; border-radius: 2px; background: linear-gradient(180deg, var(--accent), rgba(69,214,203,.06)); }
+.tl-item { position: relative; padding: 2px 0 16px; }
+.tl-item::before { content: ""; position: absolute; left: -24px; top: 4px; width: 12px; height: 12px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 10px rgba(69,214,203,.7); }
+.tl-item.hard::before { background: var(--warn); box-shadow: 0 0 10px rgba(230,147,134,.6); }
+.tl-item.turn::before { background: var(--lit); box-shadow: 0 0 10px rgba(242,199,122,.6); }
+.tl-when { font-size: 12.5px; color: var(--accent); letter-spacing: .04em; }
+.tl-item details summary { margin: 2px 0 4px; }
+@media (max-width: 760px) {
+  .inner-hero .labyrinth { top: 8px; right: -34px; transform: none; width: 170px; opacity: .14; }
+  .tabs.scroll { flex-wrap: nowrap; overflow-x: auto; width: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .tabs.scroll::-webkit-scrollbar { display: none; }
+  .tabs.scroll > * { flex: 0 0 auto; white-space: nowrap; }
+  .talk .line { max-width: 94%; }
+  .path { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+}
