@@ -847,6 +847,16 @@
 
   // INNER LIFE
   const INNER = { shadow: 'Shadow', patterns: 'Patterns' };
+  // The shadow form asks different questions for what wound him up and what he admired.
+  const SHADOW_Q = {
+    irritation: { qualities: 'The quality in them that got to you', ph: 'arrogance, showing off', inme: 'Where is this in you, even a little?', gift: 'What could this energy become, with God’s help?' },
+    admiration: { qualities: 'The quality you admired', ph: 'initiative, patience, courage', inme: 'Where is a seed of this in you already, even a small one?', gift: 'One small way to grow it in yourself, with God’s help' }
+  };
+  function shadowQuestions(form, kind) {
+    const q = SHADOW_Q[kind] || SHADOW_Q.irritation;
+    form.querySelectorAll('[data-q]').forEach(l => { l.textContent = q[l.dataset.q]; });
+    form.elements.qualities.placeholder = q.ph;
+  }
   PAGES.inner = sub => {
     const tab = INNER[sub] ? sub : ui.innerTab;
     ui.innerTab = tab;
@@ -860,24 +870,25 @@
   const scripture = (text, ref) => `<p class="scripture">“${esc(text)}”<cite>${esc(ref)}</cite></p>`;
   const INNER_TABS = {
     shadow: () => `${scripture('And why seest thou the mote that is in thy brother’s eye; and seest not the beam that is in thy own eye?', 'Matthew 7:3')}
-      <div class="guide"><b>The shadow</b> is Jung’s word for the parts of ourselves we don’t want to see. We often meet them in other people: when someone gets to you far more than they should, you may be <i>projecting</i>, seeing your own beam in their eye. Admiration works the same way. Owning the shadow doesn’t mean excusing sin. It means being honest with yourself, bringing it to God, and turning that energy towards something good.</div>
+      <div class="guide"><b>The shadow</b> is Jung’s word for the parts of ourselves we don’t want to see. We often meet them in other people: when someone gets to you far more than they should, you may be <i>projecting</i>, seeing your own beam in their eye. Admiration works the same way, the other way round: Jung said the shadow holds good things too, so a quality you admire in someone is often one that’s in you but hasn’t grown yet. Owning the shadow doesn’t mean excusing sin. It means being honest with yourself and bringing it to God: turning what winds you up towards something good, and growing what you admire.</div>
       <div class="card"><h2>${icon('eye')} Someone got to me</h2>
         <form data-form="shadow">
-          <div class="row"><select name="kind" aria-label="Kind">${opt('irritation', 'They wound me up', 'irritation')}${opt('admiration', 'I admired them', '')}</select><select name="strength" aria-label="How strong">${[1, 2, 3, 4, 5].map(n => opt(String(n), `Strength ${n} of 5`, '3')).join('')}</select><input type="date" name="date" value="${today()}" aria-label="Date"></div>
+          <div class="row"><select name="kind" data-change="shadow-kind" aria-label="Kind">${opt('irritation', 'They wound me up', 'irritation')}${opt('admiration', 'I admired them', '')}</select><select name="strength" aria-label="How strong">${[1, 2, 3, 4, 5].map(n => opt(String(n), `Strength ${n} of 5`, '3')).join('')}</select><input type="date" name="date" value="${today()}" aria-label="Date"></div>
           <label>What happened? (No real names needed: “a lad at five-a-side” is enough.)</label><textarea name="what"></textarea>
-          <label>The quality in them that got to you</label><input type="text" name="qualities" placeholder="arrogance, showing off">
-          <label>Where is this in you, even a little?</label><textarea name="inme"></textarea>
-          <label>What could this energy become, with God’s help?</label><textarea name="gift"></textarea>
+          <label data-q="qualities">${SHADOW_Q.irritation.qualities}</label><input type="text" name="qualities" placeholder="${SHADOW_Q.irritation.ph}">
+          <label data-q="inme">${SHADOW_Q.irritation.inme}</label><textarea name="inme"></textarea>
+          <label data-q="gift">${SHADOW_Q.irritation.gift}</label><textarea name="gift"></textarea>
           <div class="row" style="margin-top:12px"><button class="primary shrink">Save</button></div><div class="err"></div>
         </form></div>
-      ${entryList(S.shadow, x => `${x.kind === 'admiration' ? 'Admired' : 'Wound up'}: ${esc(tags(x.qualities).join(', ') || (x.what || '').slice(0, 40) || '…')} <span class="faint">${fmt(x.date)}</span>`, x => `${field('What happened', x.what)}${field('In me', x.inme)}${field('Could become', x.gift)}`, 'shadow')}`,
+      ${entryList(S.shadow, x => `${x.kind === 'admiration' ? 'Admired' : 'Wound up'}: ${esc(tags(x.qualities).join(', ') || (x.what || '').slice(0, 40) || '…')} <span class="faint">${fmt(x.date)}</span>`, x => `${field('What happened', x.what)}${field('In me', x.inme)}${field(x.kind === 'admiration' ? 'How I’ll grow it' : 'Could become', x.gift)}`, 'shadow')}`,
     patterns: () => {
-      const sh = repeats(S.shadow.map(x => x.qualities)), dr = repeats(S.dreams.map(x => [x.symbols, x.people, x.places].join(',')));
+      const of = kind => repeats(S.shadow.filter(x => x.kind === kind).map(x => x.qualities));
+      const shUp = of('irritation'), shAd = of('admiration'), dr = repeats(S.dreams.map(x => [x.symbols, x.people, x.places].join(',')));
       const chips = (arr, link) => arr.length ? arr.map(([k, n]) => link ? `<button class="chip${n > 2 ? ' on' : ''}" data-act="dream-filter" data-k="${esc(k)}" data-go="1">${esc(k)} ×${n}</button>` : `<span class="tag ${n > 2 ? 'accent' : ''}" style="font-size:13px;margin:0 6px 6px 0">${esc(k)} ×${n}</span>`).join('') : empty('Nothing repeating yet.');
       return `${scripture('Prove me, O God, and know my heart: examine me, and know my paths.', 'Psalm 138:23 (139:23)')}
       <div class="guide"><b>Patterns.</b> Jung called them <i>complexes</i>: knots of feeling that take us over when something touches them. We all have them. Naming one takes some of its power away, and gives you something specific to bring to God. This page draws on your shadow log and your dreams to show what keeps coming back.</div>
       <div class="grid">
-        <div class="card"><h2>Qualities that get to you</h2><div>${chips(sh)}</div></div>
+        <div class="card"><h2>What keeps winding you up</h2><div>${chips(shUp)}</div><h3 style="margin-top:14px">What you keep admiring</h3><div>${chips(shAd)}</div></div>
         <div class="card"><h2>In your dreams</h2><div class="chips">${chips(dr, true)}</div></div>
       </div>
       <div class="card"><h2>${icon('plus')} Name a pattern</h2>
@@ -1185,6 +1196,7 @@
   document.addEventListener('change', e => {
     const el = e.target;
     if (el.id === 'restoreFile') return restore(el);
+    if (el.dataset.change === 'shadow-kind' && el.form) shadowQuestions(el.form, el.value);
     if (el.dataset.change === 'dominant') { S.settings.dominant = FN[el.value] ? el.value : ''; commit(); toast('Saved'); }
     if (el.dataset.change === 'dream-refresh' || el.dataset.change === 'refresh') setTimeout(rerender, 0);
     if (el.dataset.change === 'habit-fn') { const h = find('habits', el.dataset.id); if (h && FN[el.value]) { h.fn = el.value; commit(); } }
