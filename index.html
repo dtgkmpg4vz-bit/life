@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' file:; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data: blob:; connect-src 'none'; form-action 'none'; base-uri 'none'">
+<meta name="theme-color" content="#051619">
+<title>Life</title>
+<link rel="icon" href="icon.svg">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Life">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="bg-art" id="bgArt" aria-hidden="true"></div>
+<header class="topbar">
+  <button class="iconbtn" id="menuBtn" aria-label="Open menu" aria-expanded="false"><svg class="ico" viewBox="0 0 24 24" style="width:22px;height:22px"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <span class="topbar-title" id="topTitle">Today</span>
+  <span style="width:42px"></span>
+</header>
+<div class="shell">
+  <nav class="sidebar" id="sidebar" aria-label="Pages"></nav>
+  <main id="main" tabindex="-1"></main>
+</div>
+<button class="fab" id="fab" aria-label="Quick add (N)" aria-expanded="false" title="Quick add (N)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+<div class="quick" id="quick" hidden></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script src="faith.js"></script>
+<script src="art.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

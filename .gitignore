@@ -1,0 +1,7 @@
+# Kept on this Mac only: notes, the Dock app, and anything personal.
+CLAUDE.md
+README.md
+mac/
+.claude/
+.DS_Store
+life-backup*.json
