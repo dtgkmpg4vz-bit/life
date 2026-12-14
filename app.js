@@ -101,7 +101,7 @@
   const starterHabits = () => [
     ['Pray', 'F'], ['Read the Bible', 'I'], ['Train', 'S'], ['Bed by 11', 'S'], ['Proper chat with someone', 'F']
   ].map(([name, fn]) => newHabit({ name, fn }));
-  const newHabit = o => Object.assign({ id: uid(), name: '', fn: 'S', kind: 'build', identity: '', cue: '', attract: '', easy: '', reward: '', created: today() }, o);
+  const newHabit = o => Object.assign({ id: uid(), name: '', fn: 'S', kind: 'build', identity: '', cue: '', attract: '', easy: '', reward: '', days: [0, 1, 2, 3, 4, 5, 6], created: today() }, o);
   function blank() {
     return {
       version: 5,
@@ -121,6 +121,7 @@
     }
     return data;
   }
+  const cleanDays = d => { const ok = Array.isArray(d) ? [...new Set(d.map(Number).filter(n => Number.isInteger(n) && n >= 0 && n <= 6))].sort() : []; return ok.length ? ok : [0, 1, 2, 3, 4, 5, 6]; };
   const isPray = h => /^pray|rosary/i.test(h.name);
   const isBible = h => /bible|scripture/i.test(h.name);
   function migrate(s) {
@@ -149,7 +150,7 @@
       });
     }
     s.dreams.forEach(d => { d.a = d.a || {}; d.feelings = d.feelings || []; d.tags = d.tags || []; });
-    s.habits.forEach(h => { if (h.kind !== 'break') h.kind = 'build'; ['identity', 'cue', 'attract', 'easy', 'reward'].forEach(k => { if (typeof h[k] !== 'string') h[k] = ''; }); if (!FN[h.fn]) h.fn = 'S'; });
+    s.habits.forEach(h => { if (h.kind !== 'break') h.kind = 'build'; ['identity', 'cue', 'attract', 'easy', 'reward'].forEach(k => { if (typeof h[k] !== 'string') h[k] = ''; }); if (!FN[h.fn]) h.fn = 'S'; h.days = cleanDays(h.days); });
     s.patterns.forEach(p => { if (!Array.isArray(p.talks)) p.talks = []; });
     s.workings.forEach(w => { if (!isObj(w.a)) w.a = {}; if (!Array.isArray(w.feelings)) w.feelings = []; });
     s.forgive.forEach(x => { if (!Array.isArray(x.prayed)) x.prayed = []; x.stage = Number(x.stage) || 0; if (x.kind !== 'me') x.kind = 'them'; });
@@ -369,21 +370,28 @@
       <div class="err"></div></div>`;
   }
   function habitsCard() {
-    const d = today(), done = S.habitLog[d] || [], n = S.habits.length, k = S.habits.filter(h => done.includes(h.id)).length, missed = S.habits.filter(missedYesterday);
+    const d = today(), done = S.habitLog[d] || [];
+    const todays = S.habits.filter(h => dueOn(h, d) || done.includes(h.id)), rest = S.habits.filter(h => !todays.includes(h));
+    const n = todays.length, k = todays.filter(h => done.includes(h.id)).length, missed = S.habits.map(h => [h, missedLast(h)]).filter(x => x[1]);
     const C = 2 * Math.PI * 22;
     return `<div class="card"><div class="row" style="flex-wrap:nowrap;align-items:center;margin-bottom:12px"><h2 style="margin:0;flex:1">${icon('goals')} Habits</h2>
       <svg class="ring shrink" viewBox="0 0 54 54" role="img" aria-label="${k} of ${n} habits done"><circle class="track" cx="27" cy="27" r="22"/><circle class="val" cx="27" cy="27" r="22" stroke-dasharray="${C.toFixed(1)}" stroke-dashoffset="${(n ? C * (1 - k / n) : C).toFixed(1)}"/><text x="27" y="31" text-anchor="middle" font-size="12" fill="#e3f0ec" font-family="-apple-system,sans-serif">${k}/${n}</text></svg></div>
-      ${n ? `<div class="habits">${S.habits.map(h => { const on = done.includes(h.id), st = streak(h.id); return `<button class="habit${on ? ' on' : ''}" data-act="habit" data-id="${h.id}" aria-pressed="${on}"${filled(h.identity) ? ` title="${esc(h.identity)}"` : ''}><span class="dot"></span><span>${esc(h.name || 'Untitled habit')}</span>${h.kind === 'break' ? '<span class="hb">break</span>' : ''}${st > 1 ? `<span class="streak" title="${st} days in a row">${st}</span>` : ''}</button>`; }).join('')}</div>` : empty('No habits yet.')}
-      ${missed.length ? `<p class="warn" style="font-size:13.5px;margin:12px 0 0">Missed yesterday: ${esc(missed.map(h => h.name).join(', '))}. Never miss twice: the two-minute version counts.</p>` : ''}
-      <p class="faint" style="margin:12px 0 0">Pray and Read the Bible tick themselves when you finish them. <a href="#habits">Shape your habits</a></p>
+      ${S.habits.length ? `<div class="habits">${[...todays, ...rest].map(h => { const on = done.includes(h.id), off = rest.includes(h), st = streak(h); return `<button class="habit${on ? ' on' : ''}${off ? ' rest' : ''}" data-act="habit" data-id="${h.id}" aria-pressed="${on}"${off ? ` aria-label="${esc(h.name)}: rest day. Tap if you did it anyway."` : ''}${filled(h.identity) ? ` title="${esc(h.identity)}"` : ''}><span class="dot"></span><span>${esc(h.name || 'Untitled habit')}</span>${off ? '<span class="hrest">rest day</span>' : `${h.kind === 'break' ? '<span class="hb">break</span>' : ''}${st > 1 ? `<span class="streak" title="${streakText(h, st)}">${st}</span>` : ''}`}</button>`; }).join('')}</div>` : empty('No habits yet.')}
+      ${missed.length ? `<p class="warn" style="font-size:13.5px;margin:12px 0 0">Missed last time: ${esc(missed.map(([h, p]) => `${h.name} (${whenMissed(p).replace(/^on /, '')})`).join(', '))}. Never miss twice: the two-minute version counts.</p>` : ''}
+      <p class="faint" style="margin:12px 0 0">Pray and Read the Bible tick themselves when you finish them. <a href="#habits">Shape your habits</a> or choose their days.</p>
     </div>`;
   }
-  function streak(id) {
+  // Times in a row, counting only the days a habit is meant for. A rest day doesn't break it; a bonus day adds to it.
+  function streak(h) {
     let d = today(), n = 0;
-    if (!(S.habitLog[d] || []).includes(id)) d = addDays(d, -1);
-    while ((S.habitLog[d] || []).includes(id) && n < 999) { n++; d = addDays(d, -1); }
+    if (!doneOn(h.id, d)) d = addDays(d, -1);
+    for (let i = 0; i < 3650; i++, d = addDays(d, -1)) {
+      if (doneOn(h.id, d)) n++;
+      else if (dueOn(h, d) || d < (h.created || '')) break;
+    }
     return n;
   }
+  const streakText = (h, st) => isDaily(h) ? `${st} days running` : `${st} in a row`;
   function comingCard() {
     const t = today(), items = [];
     S.dates.forEach(x => { const n = nextDate(x), d = daysBetween(t, n); if (d >= 0 && d <= 14) items.push({ t: x.title, d }); });
@@ -655,7 +663,30 @@
   const hint = (h, k) => (HINTS[(h.name || '').trim().toLowerCase()] && h.kind !== 'break' ? HINTS[h.name.trim().toLowerCase()] : HINTS[h.kind === 'break' ? '_break' : '_build'])[k] || '';
   const doneOn = (id, d) => (S.habitLog[d] || []).includes(id);
   const votes = id => Object.values(S.habitLog).reduce((n, a) => n + (a.includes(id) ? 1 : 0), 0);
-  function missedYesterday(h) { const y = addDays(today(), -1); return (h.created || '') < y && !doneOn(h.id, y) && !doneOn(h.id, today()); }
+  // Which days a habit is meant for. 0 is Sunday, as JavaScript counts; the week is shown Monday first.
+  const WEEK = [1, 2, 3, 4, 5, 6, 0];
+  const DAYNAME = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+  const isDaily = h => !Array.isArray(h.days) || h.days.length >= 7;
+  const dueOn = (h, d) => isDaily(h) || h.days.includes(parse(d).getDay());
+  function daysText(h) {
+    if (isDaily(h)) return 'Every day';
+    const ds = h.days, has = n => ds.includes(n), key = WEEK.filter(has).join('');
+    if (key === '12345') return 'Weekdays';
+    if (key === '60') return 'Weekends';
+    if (ds.length === 6) return `Every day but ${DAYNAME[[0, 1, 2, 3, 4, 5, 6].find(n => !has(n))]}`;
+    return WEEK.filter(has).map(n => DAYNAME[n].slice(0, 3)).join(', ');
+  }
+  // The last day before d that the habit was meant for
+  function lastDue(h, d) { for (let i = 1; i <= 7; i++) { const x = addDays(d, -i); if (dueOn(h, x)) return x; } return ''; }
+  // Only warns on a day the habit is meant for, about the last time it was meant for. Rest days are never missed.
+  function missedLast(h) {
+    const t = today();
+    if (!dueOn(h, t) || doneOn(h.id, t)) return '';
+    const p = lastDue(h, t);
+    return p && (h.created || '') < p && !doneOn(h.id, p) ? p : '';
+  }
+  const whenMissed = p => p === addDays(today(), -1) ? 'yesterday' : `on ${DAYNAME[parse(p).getDay()]}`;
+  const dayPicker = h => `<div class="dpick" role="group" aria-label="Which days">${WEEK.map(n => { const on = h.days.includes(n); return `<button type="button" class="dp${on ? ' on' : ''}" data-act="habit-day" data-id="${h.id}" data-d="${n}" aria-pressed="${on}" aria-label="${DAYNAME[n]}" title="${DAYNAME[n]}">${DAYNAME[n][0]}</button>`; }).join('')}</div>`;
   const orn = () => `<div class="orn" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M10 0C10.7 7 13 9.3 20 10C13 10.7 10.7 13 10 20C9.3 13 7 10.7 0 10C7 9.3 9.3 7 10 0Z"/></svg></div>`;
 
   // 1% better a day: what you expect against what really happens (the valley is where people quit)
@@ -686,19 +717,19 @@
     </svg>`;
   }
   function habitCard(h) {
-    const t = today(), on = doneOn(h.id, t), st = streak(h.id), v = votes(h.id), brk = h.kind === 'break', open = ui.habitOpen === h.id;
+    const t = today(), on = doneOn(h.id, t), st = streak(h), v = votes(h.id), brk = h.kind === 'break', open = ui.habitOpen === h.id, off = !dueOn(h, t), miss = missedLast(h);
     const days = [...Array(28)].map((_, i) => addDays(t, i - 27));
     return `<div class="card habit-card" data-habit="${h.id}">
       <div class="row" style="flex-wrap:nowrap;align-items:flex-start;gap:14px">
         <button class="hbig${on ? ' on' : ''}" data-act="habit" data-id="${h.id}" aria-pressed="${on}" aria-label="${esc(h.name)}: ${brk ? 'stayed clear' : 'done'} today">${tick}</button>
         <div style="flex:1;min-width:0"><div class="hname">${esc(h.name || 'Untitled habit')}</div>
-          <div class="htags"><span class="tag ${brk ? 'warn' : 'accent'}">${brk ? 'Breaking' : 'Building'}</span><span class="tag">${FN[h.fn].name}</span>${st > 1 ? `<span class="tag lit">${st} days running</span>` : ''}</div></div>
+          <div class="htags"><span class="tag ${brk ? 'warn' : 'accent'}">${brk ? 'Breaking' : 'Building'}</span><span class="tag">${FN[h.fn].name}</span><span class="tag">${daysText(h)}</span>${off && !on ? '<span class="tag">Rest day today</span>' : ''}${st > 1 ? `<span class="tag lit">${streakText(h, st)}</span>` : ''}</div></div>
       </div>
       ${filled(h.identity) ? `<p class="identity">“${esc(h.identity)}”</p>` : ''}
       ${filled(h.cue) || filled(h.easy) ? `<ul class="hplan">${filled(h.cue) ? `<li><span>${brk ? 'Out of sight' : 'When'}</span>${esc(h.cue)}</li>` : ''}${filled(h.easy) ? `<li><span>${brk ? 'Friction' : 'Two minutes'}</span>${esc(h.easy)}</li>` : ''}</ul>` : ''}
-      <div class="month" role="group" aria-label="The last four weeks">${days.slice(0, 7).map(d => `<span class="mhead">${parse(d).toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>`).join('')}${days.map(d => { const o = doneOn(h.id, d); return `<button class="mday${o ? ' on' : ''}${d === t ? ' now' : ''}" data-act="habit" data-id="${h.id}" data-day="${d}" aria-label="${esc(h.name)}, ${fmt(d)}" aria-pressed="${o}" title="${fmt(d)}"></button>`; }).join('')}</div>
+      <div class="month" role="group" aria-label="The last four weeks">${days.slice(0, 7).map(d => `<span class="mhead">${parse(d).toLocaleDateString('en-GB', { weekday: 'narrow' })}</span>`).join('')}${days.map(d => { const o = doneOn(h.id, d), r = !dueOn(h, d); return `<button class="mday${o ? ' on' : ''}${r ? ' rest' : ''}${d === t ? ' now' : ''}" data-act="habit" data-id="${h.id}" data-day="${d}" aria-label="${esc(h.name)}, ${fmt(d)}${r ? ', rest day' : ''}" aria-pressed="${o}" title="${fmt(d)}${r ? ' (rest day)' : ''}"></button>`; }).join('')}</div>
       <div class="row hfoot"><span class="faint">${plural(v, 'vote')} for who you’re becoming</span><button class="small${open ? ' primary' : ''} shrink" data-act="habit-open" data-id="${h.id}" aria-expanded="${open}">${open ? 'Done' : 'Shape it'}</button></div>
-      ${missedYesterday(h) ? `<p class="warn" style="font-size:13px;margin:8px 0 0">Missed yesterday. Never miss twice: ${filled(h.easy) && !brk ? `just do the two-minute version (${esc(h.easy)}).` : 'today puts you back on track.'}</p>` : ''}
+      ${miss ? `<p class="warn" style="font-size:13px;margin:8px 0 0">Missed ${whenMissed(miss)}. Never miss twice: ${filled(h.easy) && !brk ? `just do the two-minute version (${esc(h.easy)}).` : 'today puts you back on track.'}</p>` : ''}
       ${open ? habitShape(h) : ''}
     </div>`;
   }
@@ -706,6 +737,8 @@
     const brk = h.kind === 'break';
     const field = k => `<input type="text" data-bind="habitf:${h.id}:${k}" data-change="refresh" value="${esc(h[k])}" placeholder="${esc(hint(h, k))}" aria-label="${k}">`;
     return `<div class="shape">
+      <label>Which days?</label>${dayPicker(h)}
+      <p class="faint" style="margin:6px 0 0">${brk ? 'Usually every day. Pick fewer if it only bites on certain days.' : 'Rest days don’t count as missed, and don’t break your run. Doing it on a rest day still counts.'}</p>
       <label>Who is this making you?</label>${field('identity')}
       ${LAWS[brk ? 'break' : 'build'].map(([k, title, help], i) => `<div class="law"><div class="law-n">${i + 1}</div><div style="min-width:0"><div class="law-t">${title}</div><div class="faint">${help}</div>${field(k)}</div></div>`).join('')}
       <label>Name, and the side of you it builds</label>
@@ -738,6 +771,7 @@
       <div class="card"><h2>${icon('plus')} Add a habit</h2>
         <form data-form="habit">
           <div class="row"><select name="kind" aria-label="Building or breaking">${opt('build', 'Build a good habit', 'build')}${opt('break', 'Break a bad one', '')}</select><input type="text" name="name" placeholder="The habit, like “Walk at lunch”" aria-label="Habit" style="flex:2 1 220px"><select name="fn" aria-label="Which side of you it builds">${Object.entries(FN).map(([k, f]) => opt(k, f.name, 'S')).join('')}</select></div>
+          <label>Which days?</label><div class="dpick" role="group" aria-label="Which days">${WEEK.map(n => `<label class="dp"><input type="checkbox" name="days" value="${n}" checked aria-label="${DAYNAME[n]}"><span aria-hidden="true">${DAYNAME[n][0]}</span></label>`).join('')}</div>
           <label>Who will it make you? (optional)</label><input type="text" name="identity" placeholder="I’m someone who…" aria-label="Who it will make you">
           <div class="row" style="margin-top:12px"><button class="primary shrink">${icon('plus')} Add habit</button><span class="faint">Then shape it with the four laws.</span></div><div class="err"></div>
         </form>
@@ -1180,7 +1214,8 @@
     const prayed = last7.filter(prayedOn).length, church = last7.some(d => (S.checkins[d] || {}).church);
     const read = S.reading.log.filter(x => inLast7(x.date)).length, dreams = S.dreams.filter(d => inLast7(d.date)).length;
     const av = S.tasks.filter(avoided), lb = S.settings.lastBackup, lbd = lb ? daysBetween(lb, today()) : null;
-    const hp = S.habits.length ? Math.round(last7.reduce((a, d) => a + (S.habitLog[d] || []).filter(id => S.habits.some(h => h.id === id)).length, 0) / (S.habits.length * 7) * 100) : 0;
+    const planned = last7.reduce((a, d) => a + S.habits.filter(h => dueOn(h, d)).length, 0);
+    const hp = planned ? Math.min(100, Math.round(last7.reduce((a, d) => a + S.habits.filter(h => dueOn(h, d) && doneOn(h.id, d)).length, 0) / planned * 100)) : 0;
     const qs = [['grace', 'Where did I see God at work this week?'], ['avoided', 'What did I avoid, and what was I protecting?'], ['pattern', 'What keeps coming back: in my reactions, my prayers, my dreams?'], ['next', 'What will I do differently this week, with God’s help?']];
     const past = Object.keys(S.reviews).filter(k => k !== wk).sort().reverse();
     return `<div class="page-art">${A.rose('page-rose')}</div><h1>Sunday review</h1><p class="sub">Ten minutes on the Lord’s Day. Look back over the week with God, then set your course for the next one.</p>
@@ -1314,6 +1349,13 @@
     'note-open': el => { ui.noteId = el.dataset.id; rerender(); },
     step: el => { const g = find('goals', el.dataset.goal), s = g.steps.find(x => x.id === el.dataset.id); s.done = !s.done; s.doneAt = s.done ? today() : ''; save(); later(el, 'done', rerender); },
     'step-del': el => { const g = find('goals', el.dataset.goal); g.steps = g.steps.filter(x => x.id !== el.dataset.id); commit(); },
+    'habit-day': el => {
+      const h = find('habits', el.dataset.id), n = Number(el.dataset.d);
+      if (!h || !WEEK.includes(n)) return;
+      if (h.days.includes(n) && h.days.length === 1) return toast('Keep at least one day.');
+      h.days = cleanDays(h.days.includes(n) ? h.days.filter(x => x !== n) : [...h.days, n]);
+      commit();
+    },
     'habit-open': el => { ui.habitOpen = ui.habitOpen === el.dataset.id ? null : el.dataset.id; rerender(); },
     'score-mark': el => { const x = find('scorecard', el.dataset.id); if (x) x.mark = x.mark === el.dataset.m ? '' : el.dataset.m; commit(); },
     'goal-done': el => { find('goals', el.dataset.id).doneAt = today(); toast('Goal achieved. Thanks be to God.'); commit(); },
@@ -1442,8 +1484,10 @@
     reflect: (f, form) => { find('tasks', form.dataset.id).reflection = { stir: f.stir || '', forgod: f.forgod || '', date: today() }; ui.reflectId = null; toast('Saved. Bring it to your Sunday review.'); },
     goal: f => { S.goals.push({ id: uid(), title: req(f.title, 'Write the goal first.'), kind: KIND[f.kind] ? f.kind : 'unsure', why: (f.why || '').trim(), steps: [], created: today() }); toast('Goal added'); },
     step: (f, form) => { const g = find('goals', form.dataset.goal); (g.steps = g.steps || []).push({ id: uid(), t: req(f.t, 'Write the step first.'), done: false }); },
-    habit: f => {
-      const h = newHabit({ name: req(f.name, 'Name the habit.'), fn: FN[f.fn] ? f.fn : 'S', kind: f.kind === 'break' ? 'break' : 'build', identity: (f.identity || '').trim() });
+    habit: (f, form) => {
+      const name = req(f.name, 'Name the habit.'), picked = new FormData(form).getAll('days');
+      if (!picked.length) throw new Error('Pick at least one day.');
+      const h = newHabit({ name, fn: FN[f.fn] ? f.fn : 'S', kind: f.kind === 'break' ? 'break' : 'build', identity: (f.identity || '').trim(), days: cleanDays(picked) });
       S.habits.push(h); ui.habitOpen = h.id; toast('Habit added. Now shape it with the four laws.');
       setTimeout(() => { const el = main.querySelector(`[data-habit="${h.id}"]`); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 80);
     },
